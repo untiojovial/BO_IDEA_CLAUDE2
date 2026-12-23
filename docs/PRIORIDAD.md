@@ -26,3 +26,18 @@ experimentos. Es de este mismo mes y conviene volver a buscar antes de enviar.
 
 Herrera Seara et al. (XLIII Jornadas de Automática, 2022), del grupo de Martínez-Cantín, se ha leído completo: busca varios
 agarres alternativos con BayesOpt y no modela el error de ejecución ni la calibración. Se cita y no afecta a la prioridad.
+
+## Ronda 2: aprender de otros objetos cuánto se equivoca el mapa
+
+| Pieza | Antecedente más cercano | Qué queda como aportación |
+|---|---|---|
+| Prior de un proceso gaussiano aprendido de otras tareas | HyperBO (Wang et al., JMLR 2024): media y núcleo preentrenados | Nada en la idea general: es suya. Aquí se aplica al error de un mapa de affordances |
+| Media de red neuronal y núcleo ajustado a sus residuos | kCMD (Zhu et al., arXiv 2408.02949), para excavar en terrenos nuevos | La idea ya existía. Ellos no modelan error de posición |
+| Corregir con un GP una red de agarre ya entrenada | **VG-GP** (Zhang, arXiv 2611.31826, noviembre de 2026): GP sobre descriptores visuales y geométricos, longitudes aprendidas en objetos de origen, y solo contradice a la red si la mejora supera un umbral | Es el más cercano. En su texto no aparece ningún error de posición, de calibración ni de ejecución; elige entre cinco candidatos con un intento por ronda |
+| Desajuste entre prior aprendido y realidad en agarre | Antonova et al. 2018 (alternan un núcleo informado y otro que no); Li et al. 2020 (Thompson con prior de Dex-Net y una medida del desajuste) | Aquí la probabilidad de que el mapa no valga se aprende de objetos con mapas fuera de muestra |
+| Reutilizar objetos anteriores en BO de agarre | Petit et al. 2020: reducen los límites de búsqueda | Ellos transfieren límites, no un modelo del error |
+| Unión de todo lo anterior con el desplazamiento de la sesión | No encontrado | Inferir a la vez el desplazamiento y el error del mapa, con la credibilidad calibrada en objetos de entrenamiento |
+
+Un trabajo fin de máster de la Universidad de Zaragoza (TAZ-TFM-2025-047, optimización bayesiana de agarres con descriptores
+DINO) aparece en el buscador, pero **no se ha podido leer**: su repositorio no es accesible desde este entorno. Conviene
+mirarlo antes de enviar el paper.
