@@ -10,7 +10,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 from relbo2.model import JIT, AveragedField, Config, JitterLearner, ObjectFrameLearner, Prior, matern  # noqa: E402
 
 H, SIGMA = 0.003, 0.006
-HYPER = [((0.7, 0.010, 0.2), 0.6), ((2.0, 0.020, 0.5), 0.4)]
+HYPER = [((0, 0.7, 0.010, 0.2), 0.5), ((0, 2.0, 0.020, 0.5), 0.3), ((1, 1.0, 0.010, 0.2), 0.2)]     # (expert, scale, length, white part)
 
 
 def problem(scenario, config=Config(), n=6, seed=0):
@@ -19,6 +19,7 @@ def problem(scenario, config=Config(), n=6, seed=0):
     m = 0.8 * np.exp(-((U - 0.006) ** 2 / 2e-4 + V ** 2 / 4e-4))
     s = 0.05 + 0.5 * m * (1 - m) + 0.1 * np.exp(-(U ** 2 + (V - 0.01) ** 2) / 3e-4)
     s[(abs(U) > 0.045) | (abs(V) > 0.040)] = 1e-3                      # no error far from the object, so that borders do not matter
+    m, s = np.stack([m, 0.3 * (m > 0.05)]), np.stack([s, 0.4 * (s > 2e-3) + 1e-3])          # the second expert only knows the footprint
     a, b = np.arange(-4, 5) * 0.006, np.arange(-3, 4) * 0.006
     X = np.stack(np.meshgrid(a, b, indexing="ij"), -1).reshape(-1, 2)
     if scenario == "jitter":
@@ -29,7 +30,7 @@ def problem(scenario, config=Config(), n=6, seed=0):
     for i in r.choice(len(X), n, replace=False):
         L.tell(i, r.uniform())
     P = np.stack([U.ravel(), V.ravel()], -1)
-    return L, X, P, m.ravel(), s.ravel()
+    return L, X, P, m.reshape(2, -1), s.reshape(2, -1)
 
 
 def dense(L, X, P, m, s, scenario, rho):
@@ -45,7 +46,9 @@ def dense(L, X, P, m, s, scenario, rho):
         return memo[key]
     values = []
     D = np.linalg.norm(P[:, None] - P[None], axis=-1)
-    for (lam, ell, nu), wh in HYPER:
+    maps, scales = m, s
+    for (e, lam, ell, nu), wh in HYPER:
+        m, s = maps[e], scales[e]
         K = lam * s[:, None] * s[None] * ((1 - nu) * matern(D, ell) + nu * (D < 1e-9))
         for b, lb in zip(L.B * H, L.lb0) if scenario != "jitter" else [(np.zeros(2), 0.0)]:
             if scenario == "jitter":
@@ -77,17 +80,17 @@ def test_value_equals_the_dense_posterior(scenario, rho):
 
 def test_kg_covariance_predicts_the_next_posterior():
     """After a real outcome, the refitted value of one hypothesis moves by C / var * (y - mu), as the knowledge gradient assumes."""
-    prior = [((0.7, 0.010, 0.2), 1.0)]
+    prior = [((1, 0.7, 0.010, 0.2), 1.0)]
     L, X, P, m, s = problem("jitter")
-    F = AveragedField((np.arange(-20, 21) * H, np.arange(-18, 19) * H), X, m.reshape(41, 37), s.reshape(41, 37), SIGMA, Prior(prior))
+    F = AveragedField((np.arange(-20, 21) * H, np.arange(-18, 19) * H), X, m.reshape(2, 41, 37), s.reshape(2, 41, 37), SIGMA, Prior(prior))
     A = JitterLearner(F, Prior(prior))
     A.idx, A.y = list(L.idx), list(L.y)
     A.fit()
     before, i, c = A.value(), np.array(A.idx), 11
-    G = 0.7 * F.G[0.010, 0.2]
-    K = G[np.ix_(i, i)] + np.diag(A._noise(prior[0][0], i))
+    _, G, noise = F.of(prior[0][0])
+    K = G[np.ix_(i, i)] + np.diag(noise[i])
     cov = G[c] - G[c, i] @ np.linalg.solve(K, G[i])
-    var = cov[c] + A._noise(prior[0][0], np.array([c]))[0]
+    var = cov[c] + noise[c]
     A.tell(c, 0.9)
     A.fit()
     assert np.allclose(A.value(), before + cov / var * (0.9 - before[c]), atol=1e-6)
@@ -96,7 +99,7 @@ def test_kg_covariance_predicts_the_next_posterior():
 def test_without_data_the_decision_is_that_of_the_averaged_map():
     for sc in ("rehearsal", "jitter", "fresh"):
         L, X, P, m, s = problem(sc, n=0)
-        W = np.array([(np.exp(-0.5 * ((P - x) ** 2).sum(1) / SIGMA ** 2) * H * H / (2 * np.pi * SIGMA ** 2)) @ m for x in X])
+        W = np.array([(np.exp(-0.5 * ((P - x) ** 2).sum(1) / SIGMA ** 2) * H * H / (2 * np.pi * SIGMA ** 2)) @ (0.8 * m[0] + 0.2 * m[1]) for x in X])
         L.fit()
         assert L.recommend() == int(W.argmax()) and np.abs(L.value() - W).max() < 3e-3
 
