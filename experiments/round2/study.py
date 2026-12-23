@@ -86,7 +86,8 @@ if __name__ == "__main__":
             sm = gaussian_filter(pooled, sigma / b.step, mode="constant")
             for q in a.methods.split(","):
                 if q in ("map", "network", "centre"):
-                    r[q] = {"0": reference(b, m, raw, scen, sigma, seed, q)}
+                    x = reference(b, m, raw, scen, sigma, seed, q)
+                    r[q] = {"0": x, str(a.budget): x}                   # the decision does not change: there are no trials
                 elif q in ROUND1:
                     r[q] = run1(b, scen, sigma, q, seed, budget=a.budget, n0=5, prior=lambda x: b.interp(pooled, x),
                                 smoothed_prior=lambda x: b.interp(sm, x), map_sd=0.25)

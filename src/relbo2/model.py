@@ -28,7 +28,7 @@ def matern(r, ell):
 class Config:
     register: bool = True                         # infer the offset of the session
     j_kg: int = 12                                # joint hypotheses (hyper-parameters, offset) carried by the knowledge gradient
-    n_cand: int = 60
+    n_cand: int = 40
     n_top: int = 250                              # commands that can become the recommendation inside the knowledge gradient
     keep: int = 300                               # joint hypotheses averaged in the value
     nodes: int = 5
@@ -90,8 +90,8 @@ class ObjectFrameLearner:
         self.blur = np.sqrt(var) * sigma / self.h
         self.M = int(np.abs(self.B).max())
         pad = max(0, self.M - MARGIN) + 1
-        self.m = [np.pad(a, pad) for a in stack(m)]                                               # one table per expert
-        self.s = [np.pad(np.maximum(a, 1e-3), pad, constant_values=1e-3) for a in stack(s)]
+        self.m = [np.pad(a, pad).astype(np.float32) for a in stack(m)]                                              # one table per expert
+        self.s = [np.pad(np.maximum(a, 1e-3), pad, constant_values=1e-3).astype(np.float32) for a in stack(s)]
         self.shape = self.m[0].shape
         self.X = np.asarray(commands)
         self.ix = np.round((self.X - [u[0], v[0]]) / self.h).astype(int) + pad                    # commands as lattice nodes
@@ -135,9 +135,9 @@ class ObjectFrameLearner:
     def windows(self, c):
         """(nodes + border, trials) correlations with the commanded nodes; an offset only moves the window."""
         c = (0, 0, *c[2:])
-        W = self._win.setdefault(c, np.empty((self.shape[0] + 2 * self.M, self.shape[1] + 2 * self.M, 0)))
+        W = self._win.setdefault(c, np.empty((self.shape[0] + 2 * self.M, self.shape[1] + 2 * self.M, 0), np.float32))
         if W.shape[2] < len(self.idx):
-            new = [self._slice(c, self.ix[i], True)[..., None] for i in self.idx[W.shape[2]:]]
+            new = [self._slice(c, self.ix[i], True)[..., None].astype(np.float32) for i in self.idx[W.shape[2]:]]
             W = self._win[c] = np.concatenate([W, *new], 2)
         return W
 
@@ -154,7 +154,7 @@ class ObjectFrameLearner:
                 r = (nodes + d)[:, None] - np.arange(n)[None]
                 G = np.exp(-0.5 * (r / self.blur) ** 2) if self.blur > 0 else (r == 0).astype(float)
                 full = np.exp(-0.5 * (np.arange(-60, 61) / self.blur) ** 2).sum() if self.blur > 0 else 1.0
-                ops.append(G / full)
+                ops.append((G / full).astype(np.float32))
             self._ops[key] = ops
         A, B = self._ops[key]
         T = np.tensordot(A, F, (1, 0))                                                           # (rows, n1, ...)
@@ -166,7 +166,7 @@ class ObjectFrameLearner:
 
     # ---- posterior over (hyper-parameters, offset)
     def _at(self, table, P):
-        return table[P[..., 0], P[..., 1]]
+        return table[P[..., 0], P[..., 1]].astype(float)
 
     def fit(self):
         y, n = np.array(self.y), len(self.y)
@@ -196,7 +196,7 @@ class ObjectFrameLearner:
         if not self.idx:
             return self.m[c[0]]
         _, A, S = self.fits[a]
-        return self.m[c[0]] + np.sqrt(c[1]) * self.s[c[0]] * (self._view(c, j) @ (S[j] * A[j]))
+        return self.m[c[0]] + np.float32(np.sqrt(c[1])) * self.s[c[0]] * (self._view(c, j) @ (S[j] * A[j]).astype(np.float32))
 
     def value(self):
         """Posterior mean of the deployment value of every command."""
@@ -208,7 +208,7 @@ class ObjectFrameLearner:
         for k in top:
             a, j = np.unravel_index(k, self.w.shape)
             key = tuple(self.shift[j])
-            pooled[key] = pooled.get(key, 0) + flat[k] * self.mean_table(a, j)
+            pooled[key] = pooled.get(key, 0) + np.float32(flat[k]) * self.mean_table(a, j)
         return sum(self._deploy(F, np.array(k)) for k, F in pooled.items()) / flat[top].sum()
 
     def recommend(self):
@@ -236,16 +236,18 @@ class ObjectFrameLearner:
             cell, F = self.cells[a], self.mean_table(a, j)
             q, root, field_s = ix[cand] + self.B[j], np.sqrt(cell[1]), self.s[cell[0]]
             S = root * self._at(field_s, q)
-            K = np.stack([self._slice(cell, p, False) for p in q], -1) * S                        # (n0, n1, cand), times field below
+            K = np.empty(self.shape + (len(q),), np.float32)                                      # (n0, n1, cand), times field below
+            for k, p in enumerate(q):
+                K[..., k] = self._slice(cell, p, False) * S[k]
             var = S ** 2 + JIT
             if self.idx:
                 L, _, Sx = self.fits[a]
                 Kx = Sx[j][:, None] * self.corr(cell, ix[self.idx], ix[cand]) * S
                 V = solve_triangular(L[j], Kx, lower=True, check_finite=False)
                 var = np.maximum(var - (V ** 2).sum(0), 1e-6)
-                K -= self._view(cell, j) @ (Sx[j][:, None] * solve_triangular(L[j], V, lower=True, trans=1, check_finite=False))
+                K -= self._view(cell, j) @ (Sx[j][:, None] * solve_triangular(L[j], V, lower=True, trans=1, check_finite=False)).astype(np.float32)
             T.append(self._deploy(F, self.shift[j])[top])
-            C.append(self._deploy(K * (root * field_s)[..., None], self.shift[j])[top].T)         # (cand, top)
+            C.append(self._deploy(K * (np.float32(root) * field_s)[..., None], self.shift[j])[top].T)         # (cand, top)
             mu.append(self._at(F, q))
             sd2.append(var)
         return int(cand[np.argmax(gain(wj, np.stack(T), np.stack(mu), np.stack(sd2), np.stack(C), c))])
