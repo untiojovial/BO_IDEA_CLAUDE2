@@ -29,15 +29,16 @@ Se reproduce con `experiments/map_alone.py`; salida en `results/exploratory/`.
 
 Al ver el control anterior se detuvo la cadena de estudios (al empezar el de ablación) y se probaron variantes del método en
 *fresh*, sigma = 10 mm, semillas 100 a 102, sobre los 8 objetos de desarrollo **y los 23 de confirmación**. Fueron tres
-tandas: dos réplicas o cambios de la confianza en el mapa y de su desviación, dos con un error del mapa sin estructura
-espacial, y dos con pesos de los hiperparámetros ajustados por EM. Ese ajuste usó también los objetos de confirmación.
+tandas y **seis variantes nuevas**: dos que confían siempre en el mapa (con dos desviaciones), dos con un error del mapa sin
+estructura espacial, y dos con pesos de los hiperparámetros ajustados por EM. Ese ajuste usó también los objetos de
+confirmación. La configuración congelada se repitió con las mismas semillas como referencia.
 
 Pérdida media (%) a los 30 ensayos. El nombre es confianza_temple_desviación:
 
 | Variante | Desarrollo | Confirmación |
 |---|---|---|
 | Mapa solo | 27,6 | 4,5 |
-| `t015_0.4_0.25` | 12,8 | 10,1 |
+| `t015_0.4_0.25` (la congelada) | 12,8 | 10,1 |
 | `t1_0.4_0.25` | 14,1 | 8,4 |
 | `t1_0.4_0.15` | 15,7 | 6,9 |
 | `t015_0.4_0.25_w` | 13,2 | 10,7 |
