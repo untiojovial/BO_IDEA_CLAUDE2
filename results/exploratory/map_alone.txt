@@ -1,0 +1,12 @@
+rehearsal  mean regret %: map alone 4.5, REBO+map 1.9, UBO 7.5, UBO+map 7.3
+    REBO+map  minus map alone, advantage  +2.7 [-0.3,+7.0], better on 10/23
+    UBO       minus map alone, advantage  -2.9 [-6.2,+1.1], better on 2/23
+jitter     mean regret %: map alone 4.5, REBO+map 9.2, UBO 12.4, UBO+map 12.4
+    REBO+map  minus map alone, advantage  -4.7 [-8.1,-0.5], better on 4/23
+    UBO       minus map alone, advantage  -7.9 [-12.3,-3.3], better on 2/23
+same       mean regret %: map alone 22.8, REBO+map 1.7, UBO 2.4, UBO+map 2.4
+    REBO+map  minus map alone, advantage +21.0 [+13.6,+28.7], better on 17/23
+    UBO       minus map alone, advantage +20.4 [+13.3,+27.6], better on 20/23
+fresh      mean regret %: map alone 4.5, REBO+map 7.9, UBO 26.0, UBO+map 23.4
+    REBO+map  minus map alone, advantage  -3.4 [-7.0,+0.2], better on 7/23
+    UBO       minus map alone, advantage -21.5 [-26.7,-16.5], better on 0/23
