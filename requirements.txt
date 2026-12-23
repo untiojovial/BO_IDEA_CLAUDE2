@@ -1,0 +1,8 @@
+coacd==1.0.14
+matplotlib==3.11.2
+mujoco==4.2.0
+numpy==2.5.5
+pytest==9.2.0
+scikit-learn==1.10.0
+scipy==1.18.1
+trimesh==5.2.6

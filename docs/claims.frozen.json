@@ -1,0 +1,260 @@
+{
+ "claims": [
+  {
+   "id": "P1",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "primary"
+  },
+  {
+   "id": "P2",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO+map",
+   "family": "primary"
+  },
+  {
+   "id": "P3",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "KG-UBO+map",
+   "family": "primary"
+  },
+  {
+   "id": "P4",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "REBO+map-noreg",
+   "family": "primary"
+  },
+  {
+   "id": "P5",
+   "study": "main",
+   "scenario": "same",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "primary"
+  },
+  {
+   "id": "P6",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "BayesOpt",
+   "family": "primary"
+  },
+  {
+   "id": "P7",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "BayesOpt-ML",
+   "family": "primary"
+  },
+  {
+   "id": "L1",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "REBO",
+   "rival": "KG-UBO",
+   "family": "law"
+  },
+  {
+   "id": "L2",
+   "study": "main",
+   "scenario": "same",
+   "method": "REBO",
+   "rival": "KG-UBO",
+   "family": "law"
+  },
+  {
+   "id": "L3",
+   "study": "main",
+   "scenario": "jitter",
+   "method": "REBO",
+   "rival": "KG-UBO",
+   "family": "law"
+  },
+  {
+   "id": "L4",
+   "study": "main",
+   "scenario": "same",
+   "method": "REBO+map",
+   "rival": "KG-UBO+map",
+   "family": "law"
+  },
+  {
+   "id": "L5",
+   "study": "main",
+   "scenario": "jitter",
+   "method": "REBO+map",
+   "rival": "KG-UBO+map",
+   "family": "law"
+  },
+  {
+   "id": "R1",
+   "study": "main",
+   "scenario": "fresh",
+   "method": "BayesOpt>RE",
+   "rival": "BayesOpt>UBO",
+   "family": "rule"
+  },
+  {
+   "id": "R2",
+   "study": "main",
+   "scenario": "same",
+   "method": "BayesOpt>RE",
+   "rival": "BayesOpt>UBO",
+   "family": "rule"
+  },
+  {
+   "id": "R3",
+   "study": "main",
+   "scenario": "jitter",
+   "method": "BayesOpt>RE",
+   "rival": "BayesOpt>UBO",
+   "family": "rule"
+  },
+  {
+   "id": "A1",
+   "study": "main",
+   "scenario": "rehearsal",
+   "method": "REBO",
+   "rival": "UBO",
+   "family": "acquisition"
+  },
+  {
+   "id": "A2",
+   "study": "main",
+   "scenario": "jitter",
+   "method": "REBO",
+   "rival": "UBO",
+   "family": "acquisition"
+  },
+  {
+   "id": "F1",
+   "study": "sigma-5mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "sigma-5mm"
+  },
+  {
+   "id": "F2",
+   "study": "sigma-5mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO+map",
+   "family": "sigma-5mm"
+  },
+  {
+   "id": "F3",
+   "study": "sigma-5mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "KG-UBO+map",
+   "family": "sigma-5mm"
+  },
+  {
+   "id": "F4",
+   "study": "sigma-5mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "REBO+map-noreg",
+   "family": "sigma-5mm"
+  },
+  {
+   "id": "F5",
+   "study": "sigma-5mm",
+   "scenario": "same",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "sigma-5mm"
+  },
+  {
+   "id": "H1",
+   "study": "sigma-15mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "sigma-15mm"
+  },
+  {
+   "id": "H2",
+   "study": "sigma-15mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "UBO+map",
+   "family": "sigma-15mm"
+  },
+  {
+   "id": "H3",
+   "study": "sigma-15mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "KG-UBO+map",
+   "family": "sigma-15mm"
+  },
+  {
+   "id": "H4",
+   "study": "sigma-15mm",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "REBO+map-noreg",
+   "family": "sigma-15mm"
+  },
+  {
+   "id": "H5",
+   "study": "sigma-15mm",
+   "scenario": "same",
+   "method": "REBO+map",
+   "rival": "UBO",
+   "family": "sigma-15mm"
+  },
+  {
+   "id": "T1",
+   "study": "ablation",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "REBO+map-untempered",
+   "family": "tempering"
+  },
+  {
+   "id": "T2",
+   "study": "ablation",
+   "scenario": "same",
+   "method": "REBO+map",
+   "rival": "REBO+map-untempered",
+   "family": "tempering"
+  },
+  {
+   "id": "M1",
+   "study": "misspecified-x0.5",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "KG-UBO",
+   "family": "misspecified"
+  },
+  {
+   "id": "M2",
+   "study": "misspecified-x2",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "KG-UBO",
+   "family": "misspecified"
+  },
+  {
+   "id": "M3",
+   "study": "misspecified-rho",
+   "scenario": "fresh",
+   "method": "REBO+map",
+   "rival": "REBO",
+   "family": "misspecified"
+  }
+ ]
+}

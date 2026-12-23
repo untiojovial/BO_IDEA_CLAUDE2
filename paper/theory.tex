@@ -1,0 +1,74 @@
+\section{What the data can say about the deployment value}
+\label{sec:theory}
+
+\subsection{Setting}
+A command $x\in\R^d$ (here, a planar translation of the gripper) touches the object at $x$ plus an execution error. The unknown reward of touching the object at $z$ is $f(z)\in[0,1]$. In trial $i$ of the learning session,
+\begin{equation}
+ y_i = f(x_i+b+e_i)+\eta_i ,\qquad i=1,\dots,n, \label{eq:trial}
+\end{equation}
+where $b$ is an error \emph{shared} by the whole session (camera calibration, object registration, tool mounting) and $e_i\sim\N(0,\Sigma_e)$ is redrawn in every trial. At deployment the same command touches $x+b'+e'$, with $e'\sim\N(0,\Sigma_e')$. The pair $(b,b')$ has zero mean, common covariance $\Sigma_b$ and $\Cov(b,b')=\rho\,\Sigma_b$. All errors are independent of $f$ and of the observation noises $\eta_i$. The quantity to maximise is the \emph{deployment value}
+\begin{equation}
+ W_n(x)=\E\bigl[f(x+b'+e')\mid \mathcal D_n\bigr],\qquad \mathcal D_n=\{(x_i,y_i)\}_{i\le n}. \label{eq:value}
+\end{equation}
+Table~\ref{tab:cases} lists the four cases studied in the literature or found in practice. In each of them the executed grasp has exactly the same error covariance $\Sigma=\sigma^2 I$; only its coupling with the trials changes.
+
+\subsection{The law of the relative error}
+Let $h(x)=f(x+b)$ be the reward surface as the session sees it and $g(x)=\E[h(x+e)\mid h]$ the regression function of the trials, i.e.\ what any regression of $y$ on the commanded $x$ estimates.
+
+\begin{theorem}[Relative error]\label{th:relative}
+Let the prior of $f$ be a stationary process with constant mean, and let $(b,b')$ have any law independent of $f$. Then:
+\begin{enumerate}
+\item[(i)] $h$ has the law of $f$ and is independent of $(b,b')$; the data carry no information on the shared error, $p(b,b'\mid\mathcal D_n)=p(b,b')$;
+\item[(ii)] $W_n(x)=\E\bigl[\mu^h_n(x+\Delta+e')\bigr]$ with $\mu^h_n(x)=\E[h(x)\mid\mathcal D_n]$ and $\Delta=b'-b$ independent of $\mathcal D_n$;
+\item[(iii)] if the errors are Gaussian and
+\begin{equation}
+ D \;=\; 2(1-\rho)\Sigma_b+\Sigma_e'-\Sigma_e \label{eq:D}
+\end{equation}
+is positive semidefinite, then $W_n(x)=\E_{\delta\sim\N(0,D)}\bigl[\mu^g_n(x+\delta)\bigr]$ with $\mu^g_n(x)=\E[g(x)\mid\mathcal D_n]$.
+\end{enumerate}
+\end{theorem}
+
+The extra averaging that must be applied to the regression surface is therefore given by the law of the error of deployment \emph{relative to the error of the trials}, not by the law of the error of deployment. Unscented Bayesian optimisation (UBO) \cite{nogueira2016unscented,castanheira2018finding,garciabarcos2021robust} applies $\Sigma$ in every case. It is exact when the trials are error-free (\emph{rehearsal}); it averages twice when the trials already carry the error (\emph{jitter}); it averages an error that will never be seen when one calibration serves both phases (\emph{same}); and it averages half of what it should when the system is calibrated again (\emph{fresh}). By coincidence it is also exact for $\rho=1/2$.
+
+\begin{table}[t]
+\centering
+\caption{Extra averaging $D$ required by Theorem~\ref{th:relative} when the deployed grasp has error covariance $\Sigma$.}
+\label{tab:cases}
+\footnotesize
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Case & Trials & Deployment & $D$ & UBO uses\\
+\midrule
+rehearsal & no error & new error & $\Sigma$ & $\Sigma$\\
+jitter & i.i.d.\ error & new i.i.d.\ error & $0$ & $\Sigma$\\
+same & one shared error & the same error & $0$ & $\Sigma$\\
+fresh & one shared error & a new shared error & $2\Sigma$ & $\Sigma$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The price of the wrong law}
+Suppose that data are unlimited and that a method maximises $V_Q(x)=\int f(x+\delta)\,Q(d\delta)$ while the true value is $V_P(x)=\int f(x+\delta)\,P(d\delta)$. Let $\mathrm{Reg}_f(P,Q)=\sup_x V_P(x)-V_P(x_Q)$, with $x_Q$ any maximiser of $V_Q$, and let $\TV$ be the total variation distance.
+
+\begin{theorem}[Price of the wrong law]\label{th:price}
+For every measurable $f:\R^d\to[0,1]$, $\mathrm{Reg}_f(P,Q)\le 2\,\TV(P,Q)$. If $P=\N(0,S)$ and $Q=\N(0,T)$ with $S\preceq T$ or $T\preceq S$ (singular covariances allowed), then $\sup_f\mathrm{Reg}_f(P,Q)\ge\TV(P,Q)$.
+\end{theorem}
+
+The bound separates the cases sharply. When the error is the same in both phases, $P$ is a point mass, $\TV=1$ and being robust can cost the whole range of the reward; the same holds for being nominal when the error is fresh. When the error is fresh, UBO confuses $\N(0,2\sigma^2I)$ with $\N(0,\sigma^2I)$, for which $\TV$ is $0.17$, $0.25$ and $0.31$ in $d=1,2,3$. \emph{Averaging too little by a factor of two is a mild error; averaging an error that does not exist is not.}
+
+\subsection{An affordance map is a registration signal}
+Theorem~\ref{th:relative}(i) is a statement about ignorance: with a prior that looks the same everywhere, a session that is displaced as a whole is indistinguishable from another object. Perception breaks the symmetry. Let the prior mean of $f$ be an affordance map $m_0$, predicted from an image \emph{in the object frame}, and let the residual $f-m_0$ be a zero-mean stationary Gaussian process with kernel $k$.
+
+\begin{theorem}[Registration]\label{th:registration}
+With $K=k(X,X)+\varsigma^2I$, where $\varsigma^2$ is the variance of $\eta_i$, and $\Sigma_e=0$,
+\begin{equation}
+ p(b\mid\mathcal D_n)\;\propto\;p(b)\,\N\bigl(y;\,m_0(X+b),\,K\bigr). \label{eq:posterior}
+\end{equation}
+The Fisher information on $b$ is $J(b)=\nabla m_0(X+b)^\top K^{-1}\nabla m_0(X+b)$. It vanishes if $m_0$ is constant. If $\partial_um_0$ belongs to the reproducing kernel Hilbert space $\mathcal H_k$ for a direction $u$, then $u^\top J(b)\,u\le\|\partial_um_0\|^2_{\mathcal H_k}$ for every design and every $n$, and the bound is the supremum over finite designs with $\varsigma\to0$. For any estimator, $\E\|\hat b-b\|^2\ge\operatorname{tr}\bigl[(\Sigma_b^{-1}+\E J(b))^{-1}\bigr]$.
+\end{theorem}
+
+Three consequences guide the method. Touching the object \emph{measures the calibration error} if, and only if, there is a map whose gradient is not zero; the informative trials are those at the contours of the map, where it changes; and registration never becomes perfect, because a finite discrepancy between map and object can always be mistaken for a displacement. Once $b$ is partially known the value of a command is
+\begin{equation}
+ W_n(x)=\int \E\bigl[f(x+b'+e')\mid b,\mathcal D_n\bigr]\,p(b'\mid b)\,p(b\mid\mathcal D_n)\,db\,db', \label{eq:mixture}
+\end{equation}
+so that in the \emph{fresh} case the averaging that remains shrinks from $2\Sigma$ towards $\Sigma$ as the session learns its own displacement.

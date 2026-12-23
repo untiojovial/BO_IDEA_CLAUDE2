@@ -1,0 +1,33 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\N}{\mathcal N}
+\newcommand{\TV}{\mathrm{TV}}
+\DeclareMathOperator{\Cov}{Cov}
+% Tags read by tools/quality_gate.py; they print nothing.
+\newcommand{\claim}[1]{}
+\newcommand{\negative}[1]{}
+\newcommand{\nonclaim}{}
+\input{numbers}
+\begin{document}
+\title{Robust to What? Shared Execution Errors in Bayesian Optimisation of Grasps, and Affordance Maps as a Registration Signal}
+\author{Eduardo P\'erez Gonz\'alez%
+\thanks{Independent Researcher, Zaragoza, Spain. ORCID 0009-0007-0303-8839. Code, data and frozen protocol: \url{https://github.com/untiojovial/BO_IDEA_CLAUDE2}.}}
+\maketitle
+\input{abstract}
+\input{intro}
+\input{related}
+\input{theory}
+\input{method}
+\input{setup}
+\input{results}
+\input{discussion}
+\input{proofs}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+\end{document}

@@ -1,0 +1,12 @@
+\section{Introduction}
+A robot that learns a grasp by trial and error commands one position and touches another. Calibration, registration of the object, tool mounting and control all add an error to the command. Unscented Bayesian optimisation (UBO) \cite{nogueira2016unscented,castanheira2018finding,garciabarcos2021robust} made this fact part of the optimisation of grasps: instead of the grasp with the highest reward, it looks for the one whose reward, \emph{averaged over the error}, is highest. The idea is sound and has been validated on real hands \cite{garcialechuz2024bayesian}.
+
+This paper asks a question that comes before the choice of an optimiser: \emph{averaged over which error?} If the error is redrawn at every motion, the trials already contain it. If it comes from one calibration that will be used again at deployment, the error that the robot learned with is the error that it will work with, and averaging over it protects against nothing. If the robot is calibrated again, or if what was learned is transferred to a second robot, two errors separate the trials from the deployment. The first paper on UBO for grasping mentions calibration errors among its motivations \cite{nogueira2016unscented}, and a calibration error is precisely of the shared kind. In all these situations the executed grasp has the same error covariance $\Sigma$, and UBO makes the same decision; the right decisions are different.
+
+The contributions are the following.
+\begin{enumerate}
+\item \emph{Which law to average over} (Theorem~\ref{th:relative}). For a stationary prior, the extra averaging that the data require has covariance $2(1-\rho)\Sigma_b+\Sigma_e'-\Sigma_e$: it depends on the error of deployment \emph{relative} to that of the trials. UBO is exact in one of the four cases, that of its original experiments.
+\item \emph{What the wrong law costs} (Theorem~\ref{th:price}). The worst-case loss lies between one and two times the total variation distance between the two laws. It separates mild confusions from serious ones.
+\item \emph{A second use for affordance maps} (Theorem~\ref{th:registration}). Without a map, no number of trials reveals the error of the session. With a map, every grasp also measures the calibration, and we give the limit of what can be learned.
+\item \emph{A method}, relative-error Bayesian optimisation (RE-BO), and a frozen comparison on \NObjects{} unseen objects with UBO and with the original BayesOpt library \cite{martinezcantin2014bayesopt}, including the cases where our method does not help.
+\end{enumerate}

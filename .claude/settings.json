@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/quality_gate.py\" --hook",
+            "timeout": 120,
+            "statusMessage": "Comprobando el paper contra los resultados..."
+          }
+        ]
+      }
+    ]
+  }
+}
