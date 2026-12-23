@@ -82,3 +82,13 @@ Three consequences guide the method. Touching the object \emph{measures the cali
  W_n(x)=\int \E\bigl[f(x+b'+e')\mid b,\mathcal D_n\bigr]\,p(b'\mid b)\,p(b\mid\mathcal D_n)\,db\,db', \label{eq:mixture}
 \end{equation}
 so that in the \emph{fresh} case the averaging that remains shrinks from $2\Sigma$ towards $\Sigma$ as the session learns its own displacement.
+
+\subsection{When can trials hurt?}
+\label{sec:hurt}
+A robot with a map can grasp without any trial, where the averaged map is highest. Trials then have to improve on that decision,\nonclaim{} and it is not automatic that they do. Let $Q$ be the joint law of $f$, $b$ and $b'$ that the learner assumes and $P$ the law that nature follows. Let $\hat x_0$ and $\hat x_n$ maximise the expected deployment value under $Q$ before and after $n$ trials, chosen by any adaptive rule, and let $v_0$ and $v_n$ be the rewards $f(\cdot+b'+e')$ obtained with them.
+
+\begin{proposition}[Trials and trust]\label{th:hurt}
+$\E_Q v_n\ge\E_Q v_0$, and $\E_P v_n\ge\E_P v_0-2\,\TV(P_Z,Q_Z)$, where $P_Z$ and $Q_Z$ are the laws of $Z=(v_0,v_n)$ under $P$ and $Q$.
+\end{proposition}
+
+The first part is the classical fact that free evidence cannot harm a coherent decision \cite{good1967principle}. The second part says what it depends on: a learner that ends below the map does not need more trials, it needs a law $Q$ that is right about how maps fail. That law can be learned, because the objects on which the map was trained also show, by cross-validation, where such maps are wrong.
