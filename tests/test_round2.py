@@ -111,3 +111,37 @@ def test_knowledge_gradient_asks_for_valid_new_commands(scenario):
         i = L.ask()
         assert 0 <= i < len(X) and (scenario == "jitter" or i not in L.idx)
         L.tell(i, 0.5)
+
+
+# ---- no leaks between the roles of the objects
+DATA = ROOT / "data/round2"
+
+
+def test_roles_are_disjoint_and_the_prior_only_saw_training_objects():
+    import json
+    split = json.loads((DATA / "split.json").read_text())
+    train, dev, confirm = (set(split[k]) for k in ("train", "dev", "confirm"))
+    assert not train & dev and not train & confirm and not dev & confirm
+    if (DATA / "prior.json").exists():
+        used = set(json.loads((DATA / "prior.json").read_text())["train"])
+        assert used and not used & (dev | confirm)
+
+
+def test_folds_never_predict_an_object_with_a_network_that_saw_it():
+    sys.path.insert(0, str(ROOT / "experiments/round2"))
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("maps_two", ROOT / "experiments/round2/build_maps.py")
+    B = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(B)
+    names = [f"o{i}" for i in range(23)]
+    fold = B.fold_of(names)
+    assert set(fold) == set(names) and set(fold.values()) == set(range(B.FOLDS))       # every object is left out exactly once
+
+
+def test_the_error_model_measures_errors_on_objects_it_did_not_see():
+    """If the mean memorises noise, the expected error must still be that of new objects."""
+    from relbo2.error_model import fit_error_model
+    r = np.random.default_rng(0)
+    objects = [(r.normal(size=(600, 3)), r.normal(size=1).repeat(600) * 0.3 + 0.5) for _ in range(12)]       # nothing to learn: spread 0.3
+    _, err = fit_error_model(objects, per_object=600)
+    assert 0.03 < np.median(err.predict(objects[0][0])) < 0.3
