@@ -133,3 +133,40 @@ def test_hook_blocks_once_per_turn(repo, monkeypatch, capsys, payload, blocks):
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     assert gate.main() == 0
     assert ("decision" in json.loads(capsys.readouterr().out)) is blocks
+
+
+def second_round(repo, ident="next", effect=0.1):
+    """A second round, frozen and then run, in the same repository."""
+    write(repo, "src/two.py", "y = 2\n")
+    write(repo, "docs/ronda2/protocol.lock.json", json.dumps({"sha256": {"src/two.py": hashlib.sha256(b"y = 2\n").hexdigest()}}))
+    git(repo, "add", "-A"), git(repo, "commit", "-qm", "protocol 2")
+    rows = ["study,scenario,method,object,regret"]
+    for i in range(20):
+        rows += [f"two,win,{GOOD},p{i},{0.05 + 0.01 * (-1) ** i}", f"two,win,{BAD},p{i},{0.05 + effect}"]
+    write(repo, "results/round2/objects.csv", "\n".join(rows) + "\n")
+    c = {"id": ident, "study": "two", "scenario": "win", "method": GOOD, "rival": BAD, "family": "primary"}
+    write(repo, "docs/ronda2/claims.frozen.json", json.dumps({"claims": [c]}))
+    write(repo, "docs/ronda2/claims.json", json.dumps({"claims": [{**c, "verdict": "superior"}]}))
+    git(repo, "add", "-A"), git(repo, "commit", "-qm", "results 2")
+
+
+def test_a_second_round_is_checked_too(repo):
+    second_round(repo)
+    assert gate.protocol()[0] == gate.claims()[0] == gate.PASS
+    write(repo, "src/two.py", "y = 3\n")
+    assert gate.protocol()[0] == gate.FAIL
+
+
+def test_a_second_round_cannot_invent_its_verdict_or_reuse_names(repo):
+    second_round(repo, effect=0.0)
+    assert gate.claims()[0] == gate.FAIL
+
+
+def test_the_rounds_cannot_share_identifiers(repo):
+    second_round(repo, ident="win")
+    assert gate.claims()[0] == gate.FAIL
+
+
+def test_results_of_a_second_round_without_protocol(repo):
+    write(repo, "results/round2/objects.csv", "study,scenario,method,object,regret\n")
+    assert gate.protocol()[0] == gate.FAIL

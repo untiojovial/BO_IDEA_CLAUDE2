@@ -1,0 +1,329 @@
+"""Grasp optimisation in the frame of the object, with a learned model of the error of the affordance map.
+
+f(z) = m(z) + s(z) sqrt(lam) u(z),   u ~ GP(0, (1 - nu) Matern52(l) + nu white)
+
+m and s (map and expected error of the map) are tables on the 3 mm lattice of the object; (lam, l, nu) has a discrete prior fitted on
+training objects. The shared offset b of the session is a hypothesis on the same lattice, so x + b always falls on a node.
+Trials:      y = f(x + b)      or, in the jitter case, y = f(x + e) with e fresh, through its exact first two moments.
+Deployment:  W(x) = E f(x + b'), with b' | b ~ N(rho b, (1 - rho^2) s2);  b = b' = 0 plus N(0, s2) in rehearsal.
+"""
+from dataclasses import dataclass, field
+
+import numpy as np
+from numpy.polynomial.hermite_e import hermegauss
+from scipy.linalg import solve_triangular
+from scipy.ndimage import gaussian_filter
+from scipy.special import logsumexp
+
+JIT = 0.02 ** 2                                   # resolution of the score
+MARGIN = 12                                       # the tables extend 36 mm beyond the commands (experiments/build_banks.py)
+
+
+def matern(r, ell):
+    a = np.sqrt(5.0) * r / ell
+    return (1 + a + a * a / 3) * np.exp(-a)
+
+
+@dataclass(frozen=True)
+class Config:
+    register: bool = True                         # infer the offset of the session
+    j_kg: int = 12                                # joint hypotheses (hyper-parameters, offset) carried by the knowledge gradient
+    n_cand: int = 60
+    n_top: int = 250                              # commands that can become the recommendation inside the knowledge gradient
+    keep: int = 160                               # joint hypotheses averaged in the value
+    nodes: int = 5
+    temper: float = 1.0
+    kappa: float = 0.0                            # pessimism about leaving the decision of the map (0: posterior mean)
+
+
+@dataclass
+class Prior:
+    """hyper: list of ((lam, ell, nu), weight)."""
+    hyper: list = field(default_factory=lambda: [((1.0, 0.016, 0.3), 1.0)])
+
+
+def smooth(F, k):
+    return gaussian_filter(F, k, mode="constant", truncate=4) if k > 0 else F
+
+
+def gain(wj, T, mu, sd2, C, c):
+    """Knowledge gradient of every candidate. wj: weight of each hypothesis; T (J, top): deployment values; mu, sd2 (J, cand): predictive
+    moments; C (J, cand, top): covariance between outcome and deployment value. The outcome also re-weights the hypotheses."""
+    z, wz = hermegauss(c.nodes)
+    wz = wz / wz.sum()
+    base, out, sd = (wj @ T).max(), np.zeros(mu.shape[1]), np.sqrt(sd2)
+    for a in range(len(wj)):                                                                     # truth: hypothesis a
+        for zz, ww in zip(z, wz):
+            r = mu[a] + sd[a] * zz - mu
+            lp = np.log(wj)[:, None] + c.temper * (-np.log(sd) - 0.5 * (r / sd) ** 2)
+            p = np.exp(lp - lp.max(0))
+            p /= p.sum(0)
+            new = p.T @ T
+            for b in range(len(wj)):
+                new += (p[b] * r[b] / sd2[b])[:, None] * C[b]
+            out += wj[a] * ww * (new.max(1) - base)
+    return out
+
+
+def resample(w, k, rng):
+    """Systematic resampling: k draws from w, as distinct indices and their weights."""
+    pick = np.minimum(np.searchsorted(np.cumsum(w), (rng.random() + np.arange(k)) / k), len(w) - 1)
+    J, n = np.unique(pick, return_counts=True)
+    return J, n / n.sum()
+
+
+class ObjectFrameLearner:
+    def __init__(self, bank_axes, commands, m, s, scenario, sigma, prior, config=Config(), rng=None):
+        u, v = bank_axes
+        self.h = float(u[1] - u[0])
+        self.cfg, self.rng = config, rng or np.random.default_rng(0)
+        assert scenario != "jitter", "use JitterLearner"
+        self.rho = {"same": 1.0, "fresh": 0.0}.get(scenario, scenario if isinstance(scenario, float) else None)
+        self.B, self.lb0 = np.zeros((1, 2), int), np.zeros(1)
+        if self.rho is None:                                                                     # no shared offset
+            var = 1.0
+        elif config.register:
+            (self.B, self.lb0), var = self._offsets(sigma), 1 - self.rho ** 2
+        else:
+            var = 2 * (1 - self.rho)                                                             # Theorem 1: law of the relative error
+        self.shift = np.zeros_like(self.B) if self.rho is None else np.round(self.rho * self.B).astype(int)
+        self.blur = np.sqrt(var) * sigma / self.h
+        self.M = int(np.abs(self.B).max())
+        pad = max(0, self.M - MARGIN) + 1
+        self.m = np.pad(np.asarray(m, float), pad)
+        self.s = np.pad(np.asarray(s, float), pad, constant_values=1e-3)
+        self.shape = self.m.shape
+        self.X = np.asarray(commands)
+        self.ix = np.round((self.X - [u[0], v[0]]) / self.h).astype(int) + pad                    # commands as lattice nodes
+        self.rows, self.cols = np.unique(self.ix[:, 0]), np.unique(self.ix[:, 1])                 # the commands are a product grid
+        assert len(self.rows) * len(self.cols) == len(self.X)
+        self.cells = [c for c, w in prior.hyper if w > 1e-3]
+        self.lc0 = np.log([w for _, w in prior.hyper if w > 1e-3])
+        self.idx, self.y, self._tab, self._win, self._ops = [], [], {}, {}, {}
+
+    def _offsets(self, sigma):
+        step = max(1, int(np.ceil(2.6 * sigma / self.h / 8.7)))                                  # about 240 hypotheses at most
+        n = int(np.ceil(2.6 * sigma / self.h / step))
+        a = np.arange(-n, n + 1) * step
+        B = np.stack(np.meshgrid(a, a, indexing="ij"), -1).reshape(-1, 2)
+        r2 = (B ** 2).sum(1) * self.h ** 2 / sigma ** 2
+        B, r2 = B[r2 <= 2.6 ** 2 + 1e-9], r2[r2 <= 2.6 ** 2 + 1e-9]
+        return B, -0.5 * r2 - logsumexp(-0.5 * r2)
+
+    # ---- tables
+    def table(self, c):
+        """Correlation of the error field for every lattice difference."""
+        if c not in self._tab:
+            _, ell, nu = c
+            a, b = [np.arange(-(n - 1 + self.M), n + self.M) * self.h for n in self.shape]
+            K = (1 - nu) * matern(np.hypot(a[:, None], b[None]), ell)
+            K[len(a) // 2, len(b) // 2] += nu
+            self._tab[c] = K
+        return self._tab[c]
+
+    def corr(self, c, P, Q):
+        t = self.table(c)
+        return t[P[:, None, 0] - Q[None, :, 0] + t.shape[0] // 2, P[:, None, 1] - Q[None, :, 1] + t.shape[1] // 2]
+
+    def _slice(self, c, p, wide):
+        """Correlations between every node (plus a border of M nodes if wide) and node p."""
+        t, e, (n0, n1) = self.table(c), self.M if wide else 0, self.shape
+        i, j = t.shape[0] // 2 - p[0] - e, t.shape[1] // 2 - p[1] - e
+        return t[i:i + n0 + 2 * e, j:j + n1 + 2 * e]
+
+    def windows(self, c):
+        """(nodes + border, trials) correlations with the commanded nodes; an offset only moves the window."""
+        W = self._win.setdefault(c, np.empty((self.shape[0] + 2 * self.M, self.shape[1] + 2 * self.M, 0)))
+        if W.shape[2] < len(self.idx):
+            new = [self._slice(c, self.ix[i], True)[..., None] for i in self.idx[W.shape[2]:]]
+            W = self._win[c] = np.concatenate([W, *new], 2)
+        return W
+
+    def _view(self, c, j):
+        (a, b), M, (n0, n1) = self.B[j], self.M, self.shape
+        return self.windows(c)[M - a:M - a + n0, M - b:M - b + n1]
+
+    def _deploy(self, F, shift):
+        """Average of F (n0, n1, ...) over the deployment error, at every command displaced by shift."""
+        key = tuple(shift)
+        if key not in self._ops:
+            ops = []
+            for nodes, n, d in ((self.rows, self.shape[0], shift[0]), (self.cols, self.shape[1], shift[1])):
+                r = (nodes + d)[:, None] - np.arange(n)[None]
+                G = np.exp(-0.5 * (r / self.blur) ** 2) if self.blur > 0 else (r == 0).astype(float)
+                full = np.exp(-0.5 * (np.arange(-60, 61) / self.blur) ** 2).sum() if self.blur > 0 else 1.0
+                ops.append(G / full)
+            self._ops[key] = ops
+        A, B = self._ops[key]
+        T = np.tensordot(A, F, (1, 0))                                                           # (rows, n1, ...)
+        return np.moveaxis(np.tensordot(B, T, (1, 1)), 0, 1).reshape((-1,) + F.shape[2:])
+
+    def tell(self, i, y):
+        self.idx.append(int(i))
+        self.y.append(float(y))
+
+    # ---- posterior over (hyper-parameters, offset)
+    def _at(self, table, P):
+        return table[P[..., 0], P[..., 1]]
+
+    def fit(self):
+        y, n = np.array(self.y), len(self.y)
+        self.fits, self.lm = [], np.zeros((len(self.cells), len(self.B)))
+        if n:
+            P0 = self.ix[self.idx]
+            P = P0[None] + self.B[:, None]                                                       # (B, n, 2)
+            m, s = self._at(self.m, P), self._at(self.s, P)
+            for a, c in enumerate(self.cells):
+                R = self.corr(c, P0, P0)                                                          # the same for every offset
+                S = np.sqrt(c[0]) * s
+                K = S[:, :, None] * R[None] * S[:, None]
+                K[:, np.arange(n), np.arange(n)] += JIT
+                L = np.linalg.cholesky(K)
+                r = (y[None] - m)[..., None]
+                A = np.linalg.solve(K, r)[..., 0]
+                self.lm[a] = -0.5 * (r[..., 0] * A).sum(1) - np.log(np.diagonal(L, axis1=1, axis2=2)).sum(1)
+                self.fits.append((L, A, S))
+        lw = self.cfg.temper * self.lm + self.lc0[:, None] + self.lb0[None]
+        w = np.exp(lw - lw.max())
+        self.w = w / w.sum()
+
+    def mean_table(self, a, j):
+        """Posterior mean of f under hypothesis (a, j)."""
+        if not self.idx:
+            return self.m
+        _, A, S = self.fits[a]
+        return self.m + np.sqrt(self.cells[a][0]) * self.s * (self._view(self.cells[a], j) @ (S[j] * A[j]))
+
+    def value(self):
+        """Posterior mean of the deployment value of every command."""
+        flat = self.w.ravel()
+        top = np.argsort(-flat)[:self.cfg.keep]
+        top = top[flat[top] > 1e-3 * flat[top[0]]]
+        pooled = {}
+        for k in top:
+            a, j = np.unravel_index(k, self.w.shape)
+            key = tuple(self.shift[j])
+            pooled[key] = pooled.get(key, 0) + flat[k] * self.mean_table(a, j)
+        return sum(self._deploy(F, np.array(k)) for k, F in pooled.items()) / flat[top].sum()
+
+    def recommend(self):
+        self.fit()
+        return int(np.argmax(self.value()))
+
+    # ---- knowledge gradient of the best deployment value
+    def ask(self):
+        self.fit()
+        W, c, ix = self.value(), self.cfg, self.ix
+        J, wj = resample(self.w.ravel(), c.j_kg, self.rng)
+        J = [np.unravel_index(k, self.w.shape) for k in J]
+        free = np.ones(len(self.X), bool)
+        free[self.idx] = False                                                                   # the outcome would be the same
+        # candidates: random with probability proportional to the uncertainty of their outcome, and the best command
+        Q = [ix + self.B[j] for _, j in J]
+        mean = [self._at(self.m, q) for q in Q]
+        spread = sum(p * (self.cells[a][0] * self._at(self.s, q) ** 2 + e ** 2) for (a, _), p, q, e in zip(J, wj, Q, mean))
+        spread = np.sqrt(np.maximum(spread - sum(p * e for p, e in zip(wj, mean)) ** 2, 1e-8)) * free
+        cand = self.rng.choice(len(self.X), min(c.n_cand, int(free.sum())), replace=False, p=spread / spread.sum())
+        cand = np.unique(np.r_[cand, int(np.argmax(np.where(free, W, -1)))])
+        top = np.argsort(-W)[:c.n_top]
+        T, mu, sd2, C = [], [], [], []
+        for a, j in J:
+            cell, F = self.cells[a], self.mean_table(a, j)
+            q, root = ix[cand] + self.B[j], np.sqrt(cell[0])
+            S = root * self._at(self.s, q)
+            K = np.stack([self._slice(cell, p, False) for p in q], -1) * S                        # (n0, n1, cand), times field below
+            var = S ** 2 + JIT
+            if self.idx:
+                L, _, Sx = self.fits[a]
+                Kx = Sx[j][:, None] * self.corr(cell, ix[self.idx], ix[cand]) * S
+                V = solve_triangular(L[j], Kx, lower=True, check_finite=False)
+                var = np.maximum(var - (V ** 2).sum(0), 1e-6)
+                K -= self._view(cell, j) @ (Sx[j][:, None] * solve_triangular(L[j], V, lower=True, trans=1, check_finite=False))
+            T.append(self._deploy(F, self.shift[j])[top])
+            C.append(self._deploy(K * (root * self.s)[..., None], self.shift[j])[top].T)         # (cand, top)
+            mu.append(self._at(F, q))
+            sd2.append(var)
+        return int(cand[np.argmax(gain(wj, np.stack(T), np.stack(mu), np.stack(sd2), np.stack(C), c))])
+
+
+class AveragedField:
+    """Exact first two moments of g(x) = E f(x + e), e ~ N(0, sigma^2), at the commands, and of a trial y = f(x + e)."""
+
+    def __init__(self, bank_axes, commands, m, s, sigma, prior):
+        u, v = bank_axes
+        h, X = float(u[1] - u[0]), np.asarray(commands)
+        ga = np.exp(-0.5 * ((X[:, 0][:, None] - u[None]) / sigma) ** 2) * h / np.sqrt(2 * np.pi) / sigma
+        gb = np.exp(-0.5 * ((X[:, 1][:, None] - v[None]) / sigma) ** 2) * h / np.sqrt(2 * np.pi) / sigma
+        m, s = np.asarray(m, float), np.maximum(np.asarray(s, float), 1e-3)
+        avg = lambda F: np.einsum("ca,cb,ab->c", ga, gb, F, optimize=True)
+        self.mean, self.map_var, self.s2 = avg(m), np.maximum(avg(m ** 2) - avg(m) ** 2, 0), avg(s ** 2)
+        A = (ga[:, :, None] * gb[:, None] * s[None]).reshape(len(X), -1)                          # (commands, nodes)
+        n0, n1 = m.shape
+        shape = (2 * n0, 2 * n1)
+        a, b = np.minimum(np.arange(2 * n0), 2 * n0 - np.arange(2 * n0)) * h, np.minimum(np.arange(2 * n1), 2 * n1 - np.arange(2 * n1)) * h
+        r = np.hypot(a[:, None], b[None])
+        self.G, white = {}, A @ A.T
+        fa = np.fft.rfft2(A.reshape(-1, n0, n1), shape).astype(np.complex64)
+        smooth_part = {}
+        for (_, ell, nu), _ in prior.hyper:
+            if ell not in smooth_part:
+                conv = np.fft.irfft2(fa * np.fft.rfft2(matern(r, ell))[None], shape)[:, :n0, :n1].reshape(len(X), -1)
+                smooth_part[ell] = A @ conv.T
+            G = (1 - nu) * smooth_part[ell] + nu * white
+            self.G[ell, nu] = 0.5 * (G + G.T)
+
+
+class JitterLearner:
+    """The error is redrawn at every motion: a Gaussian process on the averaged reward, with the noise that the map predicts."""
+
+    def __init__(self, field_, prior, config=Config(), rng=None):
+        self.F, self.cfg, self.rng = field_, config, rng or np.random.default_rng(0)
+        self.cells = [c for c, w in prior.hyper if w > 1e-3]
+        self.lc0 = np.log([w for _, w in prior.hyper if w > 1e-3])
+        self.idx, self.y = [], []
+
+    def tell(self, i, y):
+        self.idx.append(int(i))
+        self.y.append(float(y))
+
+    def _noise(self, c, i):
+        return self.F.map_var[i] + np.maximum(c[0] * (self.F.s2[i] - self.F.G[c[1:]][i, i]), 0) + JIT
+
+    def fit(self):
+        i, y, lm = np.array(self.idx, int), np.array(self.y), []
+        self.fits = []
+        for c in self.cells:
+            G = c[0] * self.F.G[c[1:]]
+            L = np.linalg.cholesky(G[np.ix_(i, i)] + np.diag(self._noise(c, i)))
+            e = solve_triangular(L, y - self.F.mean[i], lower=True)
+            lm.append(-0.5 * e @ e - np.log(np.diag(L)).sum())
+            self.fits.append((L, self.F.mean + G[:, i] @ solve_triangular(L, e, lower=True, trans=1)))
+        lw = np.array(lm) + self.lc0
+        self.w = np.exp(lw - lw.max())
+        self.w /= self.w.sum()
+
+    def value(self):
+        return sum(w * f[1] for w, f in zip(self.w, self.fits))
+
+    def recommend(self):
+        self.fit()
+        return int(np.argmax(self.value()))
+
+    def ask(self):
+        self.fit()
+        W, c, i = self.value(), self.cfg, np.array(self.idx, int)
+        J, wj = resample(self.w, c.j_kg, self.rng)
+        p = np.sqrt(np.maximum(self.F.s2 + self.F.map_var, 1e-8))
+        cand = self.rng.choice(len(W), min(c.n_cand, len(W)), replace=False, p=p / p.sum())
+        top = np.argsort(-W)[:c.n_top]
+        cand = np.unique(np.r_[cand, top[0]])
+        T, mu, sd2, C = [], [], [], []
+        for a in J:
+            G, (L, M) = self.cells[a][0] * self.F.G[self.cells[a][1:]], self.fits[a]
+            V = solve_triangular(L, G[np.ix_(i, cand)], lower=True)
+            U = solve_triangular(L, G[np.ix_(i, top)], lower=True)
+            T.append(M[top])
+            mu.append(M[cand])
+            sd2.append(np.maximum(G[cand, cand] - (V ** 2).sum(0), 1e-9) + self._noise(self.cells[a], cand))
+            C.append(G[np.ix_(cand, top)] - V.T @ U)
+        return int(cand[np.argmax(gain(wj, np.stack(T), np.stack(mu), np.stack(sd2), np.stack(C), c))])

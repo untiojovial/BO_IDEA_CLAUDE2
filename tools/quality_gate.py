@@ -21,6 +21,9 @@ import stats  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PASS, FAIL, PEND = "PASS", "FAIL", "PENDING"
+ROUNDS = {"round 1": {"lock": "docs/protocol.lock.json", "results": "results/confirm", "claims": "docs/claims.json", "frozen": "docs/claims.frozen.json"},
+          "round 2": {"lock": "docs/ronda2/protocol.lock.json", "results": "results/round2", "claims": "docs/ronda2/claims.json",
+                      "frozen": "docs/ronda2/claims.frozen.json"}}
 SUPERIOR = r"outperform\w*|superior\w*|surpass\w*|\bbeats?\b|better than|improves? (?:on|over|upon)|state[- ]of[- ]the[- ]art"
 
 
@@ -57,49 +60,72 @@ def tests():
     return PEND, "no Python with numpy, scipy and pytest (create .venv from requirements.txt)"
 
 
-def protocol():
-    """The protocol and the code it pins were committed before any confirmatory result, and did not change afterwards."""
-    lock = read("docs/protocol.lock.json")
+def _frozen(lock_path, results):
+    """(status, message) of one round: its protocol is older than its results and nothing pinned has changed."""
+    lock = read(lock_path)
     if lock is None:
-        return PEND, "protocol not frozen yet"
+        return (FAIL, f"{results} exists without a protocol") if (ROOT / results).exists() else (PEND, "protocol not frozen yet")
     lock = json.loads(lock)
     moved = [f for f, h in lock["sha256"].items() if not (ROOT / f).exists() or hashlib.sha256((ROOT / f).read_bytes()).hexdigest() != h]
     if moved:
         return FAIL, f"changed after the freeze: {moved}"
-    first = sh("git", "log", "--diff-filter=A", "--format=%H", "--", "docs/protocol.lock.json").stdout.split()
-    res = sh("git", "log", "--diff-filter=A", "--format=%H", "--", "results/confirm").stdout.split()
+    first = sh("git", "log", "--diff-filter=A", "--format=%H", "--", lock_path).stdout.split()
+    res = sh("git", "log", "--diff-filter=A", "--format=%H", "--", results).stdout.split()
     if not first:
-        return FAIL if (ROOT / "results/confirm").exists() else PEND, "protocol.lock.json is not committed"
+        return FAIL if (ROOT / results).exists() else PEND, "protocol.lock.json is not committed"
     if res and (res[-1] == first[-1] or sh("git", "merge-base", "--is-ancestor", first[-1], res[-1]).returncode):
         return FAIL, "confirmatory results were committed before (or with) the protocol"
     return PASS, f"frozen in {first[-1][:10]}, {len(lock['sha256'])} pinned files unchanged"
 
 
-def _rows():
-    p = ROOT / "results/confirm/objects.csv"            # one line per study, scenario, method and object
+def _started(r):
+    return any((ROOT / r[k]).exists() for k in ("lock", "results", "claims"))
+
+
+def _each(check):
+    """Worst status over the rounds that have started (the first one always counts)."""
+    out = [(n, *check(r)) for n, r in ROUNDS.items() if n == "round 1" or _started(r)]
+    worst = next((s for s in (FAIL, PEND) if s in [o[1] for o in out]), PASS)
+    return worst, " | ".join(f"{n}: {m}" for n, _, m in out)
+
+
+def protocol():
+    """The protocol and the code it pins were committed before any confirmatory result, and did not change afterwards."""
+    return _each(lambda r: _frozen(r["lock"], r["results"]))
+
+
+def _rows(r=None):
+    p = ROOT / (r or ROUNDS["round 1"])["results"] / "objects.csv"      # one line per study, scenario, method and object
     return list(csv.DictReader(p.open())) if p.exists() else None
 
 
-def claims():
-    """The registered hypotheses are the frozen ones, and each written verdict is the one the raw table gives."""
-    spec, frozen, rows = read("docs/claims.json"), read("docs/claims.frozen.json"), _rows()
+def _verdicts(r):
+    spec, frozen, rows = read(r["claims"]), read(r["frozen"]), _rows(r)
     if spec is None or rows is None:
         return PEND, "no confirmatory results yet"
     spec, frozen = json.loads(spec)["claims"], json.loads(frozen)["claims"]
     if [{k: v for k, v in c.items() if k != "verdict"} for c in spec] != frozen:
-        return FAIL, "docs/claims.json does not list exactly the hypotheses frozen in docs/claims.frozen.json"
+        return FAIL, f"{r['claims']} does not list exactly the hypotheses frozen in {r['frozen']}"
     res = stats.judge(rows, spec)
     bad = [f"{c['id']}: written '{c.get('verdict')}', data say '{res[c['id']][5]}' ({100*res[c['id']][0]:+.1f} "
            f"[{100*res[c['id']][1]:+.1f}, {100*res[c['id']][2]:+.1f}] points)" for c in spec if c.get("verdict") != res[c["id"]][5]]
-    return FAIL if bad else PASS, "; ".join(bad or (f"{i}={r[5]}" for i, r in res.items()))
+    return FAIL if bad else PASS, "; ".join(bad or (f"{i}={x[5]}" for i, x in res.items()))
+
+
+def claims():
+    """The registered hypotheses are the frozen ones, and each written verdict is the one the raw table gives."""
+    ids = [c["id"] for r in ROUNDS.values() for c in json.loads(read(r["claims"]) or '{"claims": []}')["claims"]]
+    if len(ids) != len(set(ids)):
+        return FAIL, "the two rounds share claim identifiers"
+    return _each(_verdicts)
 
 
 def wording():
     """Every sentence of the paper that claims superiority carries \\claim{id}, and the data support that id."""
-    tex, spec = paper(), read("docs/claims.json")
+    tex = paper()
     if tex is None:
         return PEND, "no paper yet"
-    verdict = {c["id"]: c.get("verdict") for c in json.loads(spec or '{"claims": []}')["claims"]}
+    verdict = {c["id"]: c.get("verdict") for r in ROUNDS.values() for c in json.loads(read(r["claims"]) or '{"claims": []}')["claims"]}
     body = re.sub(r"(?<!\\)%.*", "", tex.split(r"\begin{document}")[-1].split(r"\bibliography")[0])
     bad = []
     for s in re.split(r"(?<=[.?!])\s+", body):
@@ -113,15 +139,20 @@ def wording():
 
 
 def numbers():
-    """numbers.tex is what the results generate, and every macro used in the paper exists."""
-    tex, num, gen = paper(), read("paper/numbers.tex"), read("results/numbers.sha256")
+    """The files of numbers are what the results generate, and every macro used in the paper exists."""
+    tex, pairs = paper(), [("paper/numbers.tex", "results/numbers.sha256"), ("paper/numbers_two.tex", "results/numbers_two.sha256")]
     if tex is None:
         return PEND, "no paper yet"
-    if num is None and gen is None:
-        return PEND, "experiments/analyse.py has not been run yet"
-    if num is None or gen is None or hashlib.sha256(num.encode()).hexdigest() != gen.strip():
-        return FAIL, "paper/numbers.tex is missing or was edited by hand (run experiments/analyse.py)"
-    have = set(re.findall(r"\\newcommand\{\\(N[A-Za-z]+)\}", num))
+    have = set()
+    for k, (f, h) in enumerate(pairs):
+        num, gen = read(f), read(h)
+        if num is None and gen is None:
+            if k == 0:
+                return PEND, "experiments/analyse.py has not been run yet"
+            continue
+        if num is None or gen is None or hashlib.sha256(num.encode()).hexdigest() != gen.strip():
+            return FAIL, f"{f} is missing or was edited by hand (run the analysis)"
+        have |= set(re.findall(r"\\newcommand\{\\(N[A-Za-z]+)\}", num))
     miss = sorted(set(re.findall(r"\\(N[A-Za-z]+)", tex)) - have)
     return FAIL if miss else PASS, f"undefined: {miss}" if miss else f"{len(have)} generated numbers"
 
