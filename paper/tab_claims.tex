@@ -1,0 +1,41 @@
+\begin{tabular}{@{}lllllll@{}}\toprule Id & Study, case & Method & Rival & Rival $-$ method [95\% CI] & $p$ & Verdict\\\midrule
+P1 & main, fresh & RE-BO + map & UBO & +18.1 [+14.7, +21.5] & 0.002 & superior\\
+P2 & main, fresh & RE-BO + map & UBO + map & +15.5 [+11.7, +19.4] & 0.002 & superior\\
+P3 & main, fresh & RE-BO + map & UBO (KG) + map & +12.4 [+9.0, +15.9] & 0.002 & superior\\
+P4 & main, fresh & RE-BO + map & RE-BO + map, no registration & +11.4 [+7.7, +15.1] & 0.002 & superior\\
+P5 & main, same & RE-BO + map & UBO & +0.7 [-0.1, +1.5] & 0.058 & inconclusive\\
+P6 & main, fresh & RE-BO + map & BayesOpt & +21.3 [+16.1, +26.5] & 0.002 & superior\\
+P7 & main, fresh & RE-BO + map & BayesOpt (ML) & +24.1 [+19.3, +28.8] & 0.002 & superior\\
+\midrule
+L1 & main, fresh & RE-BO & UBO (KG) & -0.6 [-1.9, +0.7] & 1.000 & inconclusive\\
+L2 & main, same & RE-BO & UBO (KG) & +2.3 [+0.7, +4.0] & 0.028 & superior\\
+L3 & main, jitter & RE-BO & UBO (KG) & -5.0 [-6.5, -3.7] & 1.000 & inferior\\
+L4 & main, same & RE-BO + map & UBO (KG) + map & +2.6 [+0.9, +4.4] & 0.025 & superior\\
+L5 & main, jitter & RE-BO + map & UBO (KG) + map & -1.8 [-3.4, +0.0] & 1.000 & inconclusive\\
+\midrule
+R1 & main, fresh & BayesOpt trials, RE rule & BayesOpt trials, UBO rule & +0.1 [-0.9, +1.0] & 1.000 & inconclusive\\
+R2 & main, same & BayesOpt trials, RE rule & BayesOpt trials, UBO rule & -0.4 [-1.0, +0.1] & 1.000 & inconclusive\\
+R3 & main, jitter & BayesOpt trials, RE rule & BayesOpt trials, UBO rule & -1.5 [-2.3, -0.7] & 1.000 & inferior\\
+\midrule
+A1 & main, rehearsal & RE-BO & UBO & +5.5 [+3.6, +7.6] & $<$0.001 & superior\\
+A2 & main, jitter & RE-BO & UBO & -1.4 [-3.6, +0.8] & 0.884 & inconclusive\\
+\midrule
+F1 & sigma-5mm, fresh & RE-BO + map & UBO & +1.0 [-1.6, +3.2] & 0.938 & inconclusive\\
+F2 & sigma-5mm, fresh & RE-BO + map & UBO + map & +1.0 [-1.7, +3.1] & 0.938 & inconclusive\\
+F3 & sigma-5mm, fresh & RE-BO + map & UBO (KG) + map & +0.8 [-2.2, +2.8] & 0.938 & inconclusive\\
+F4 & sigma-5mm, fresh & RE-BO + map & RE-BO + map, no registration & -0.1 [-3.1, +2.2] & 0.938 & inconclusive\\
+F5 & sigma-5mm, same & RE-BO + map & UBO & +0.8 [-0.1, +1.8] & 0.372 & inconclusive\\
+\midrule
+H1 & sigma-15mm, fresh & RE-BO + map & UBO & +29.4 [+24.6, +33.7] & 0.001 & superior\\
+H2 & sigma-15mm, fresh & RE-BO + map & UBO + map & +29.8 [+24.5, +34.7] & 0.001 & superior\\
+H3 & sigma-15mm, fresh & RE-BO + map & UBO (KG) + map & +20.9 [+16.6, +25.2] & 0.001 & superior\\
+H4 & sigma-15mm, fresh & RE-BO + map & RE-BO + map, no registration & +25.1 [+19.8, +30.1] & 0.001 & superior\\
+H5 & sigma-15mm, same & RE-BO + map & UBO & +0.5 [-0.0, +1.1] & 0.040 & inconclusive\\
+\midrule
+T1 & ablation, fresh & RE-BO + map & RE-BO + map, $\alpha=1$ & +0.9 [-0.3, +2.2] & 0.279 & inconclusive\\
+T2 & ablation, same & RE-BO + map & RE-BO + map, $\alpha=1$ & +0.4 [-0.8, +1.4] & 0.279 & inconclusive\\
+\midrule
+M1 & misspecified $\times$0.5, fresh & RE-BO + map & UBO (KG) & +4.7 [+2.2, +7.3] & $<$0.001 & superior\\
+M2 & misspecified $\times$2, fresh & RE-BO + map & UBO (KG) & +7.8 [+4.1, +12.2] & $<$0.001 & superior\\
+M3 & misspecified-rho, fresh & RE-BO + map & RE-BO & +7.4 [+4.9, +10.0] & $<$0.001 & superior\\
+\bottomrule\end{tabular}
