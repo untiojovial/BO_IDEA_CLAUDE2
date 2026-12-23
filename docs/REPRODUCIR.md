@@ -37,3 +37,6 @@ La versión pública no contiene la variante *unscented* (UBO), así que UBO se 
 
 `experiments/run_confirm.sh` ejecuta todos los estudios confirmatorios y `experiments/analyse.py` genera las tablas, las
 figuras y `paper/numbers.tex`. El paper se compila con `latexmk -pdf paper.tex` dentro de `paper/`.
+
+`experiments/map_alone.py` calcula los controles sin ensayos (mapa solo y centro del objeto) y el suelo sin registro. Son
+exploratorios, no estaban en el protocolo, y `experiments/analyse.py` ya los incluye en el paper.

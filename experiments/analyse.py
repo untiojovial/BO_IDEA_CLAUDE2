@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "tools"), str(ROOT / "experiments")]
+import map_alone  # noqa: E402
 import stats  # noqa: E402
 from objects import CONFIRM, DEV  # noqa: E402
 
@@ -22,7 +23,7 @@ RAW, PAPER = ROOT / "results/confirm/raw", ROOT / "paper"
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 COLOR = {"BayesOpt": "#8a8a8a", "UBO": "#f47230", "KG-UBO": "#f47230", "REBO": "#00b894", "REBO+map": "#257de0", "KG-nominal": "#8a8a8a"}
 MARK = {"BayesOpt": "D", "UBO": "s", "KG-UBO": "s", "REBO": "^", "REBO+map": "o", "KG-nominal": "D"}
-LABEL = {"BayesOpt": "BayesOpt", "BayesOpt-ML": "BayesOpt (ML)", "UBO": "UBO", "KG-UBO": "UBO (KG)", "REBO": "RE-BO", "REBO+map": "RE-BO + map", "KG-nominal": "nominal (KG)",
+LABEL = {"map": r"Map alone, no trials$^\dagger$", "BayesOpt": "BayesOpt", "BayesOpt-ML": "BayesOpt (ML)", "UBO": "UBO", "KG-UBO": "UBO (KG)", "REBO": "RE-BO", "REBO+map": "RE-BO + map", "KG-nominal": "nominal (KG)",
          "KG-UBO+map": "UBO (KG) + map", "UBO+map": "UBO + map", "BO": "BO", "BO+map": "BO + map", "REBO+map-noreg": "RE-BO + map, no registration",
          "REBO+map-untempered": r"RE-BO + map, $\alpha=1$", "BayesOpt>UBO": "BayesOpt trials, UBO rule", "BayesOpt>RE": "BayesOpt trials, RE rule",
          "BayesOpt>nominal": "BayesOpt trials, nominal rule"}
@@ -51,7 +52,7 @@ def ci(d, seed=0):
     return 100 * v.mean(), *100 * np.quantile(bs, [0.025, 0.975])
 
 
-def fig_curves(R):
+def fig_curves(R, extra):
     names = {"rehearsal": "rehearsal", "jitter": "jitter", "same": "same", "fresh": "fresh"}
     fig, ax = plt.subplots(1, 4, figsize=(7.1, 1.9), sharey=True)
     for a, sc in zip(ax, names):
@@ -63,11 +64,13 @@ def fig_curves(R):
             else:
                 a.fill_between(bs, y[:, 1], y[:, 2], color=COLOR[m], alpha=0.13, lw=0)
                 a.plot(bs, y[:, 0], color=COLOR[m], marker=MARK[m], ms=3.5, mec="white", mew=0.5)
+        a.axhline(100 * np.mean([r["map_alone"] for r in extra if (r["group"], r["sigma"], r["scenario"]) == ("confirm", 0.01, sc)]), color=INK, lw=0.9, ls=(0, (4, 2)))
         a.set_title(names[sc], fontsize=8, color=INK)
         a.set_xlabel("trials"), a.set_xticks([5, 10, 20, 30]), a.set_ylim(0)
     ax[0].set_ylabel("regret (% of best value)")
     h = [plt.Line2D([], [], color=COLOR[m], marker=MARK[m], ms=4, lw=0 if m == "BayesOpt" else 1.4) for m in ("BayesOpt", "UBO", "REBO", "REBO+map")]
-    fig.legend(h, [LABEL[m] for m in ("BayesOpt", "UBO", "REBO", "REBO+map")], loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.12))
+    h.append(plt.Line2D([], [], color=INK, lw=0.9, ls=(0, (4, 2))))
+    fig.legend(h, [LABEL[m] for m in ("BayesOpt", "UBO", "REBO", "REBO+map")] + ["map alone, no trials"], loc="upper center", ncol=5, bbox_to_anchor=(0.5, 1.12))
     fig.savefig(PAPER / "fig_curves.pdf"), plt.close(fig)
 
 
@@ -143,8 +146,12 @@ def camel(s):
     return "".join(w[:1].upper() + w[1:] for w in re.split(r"[-_ ]", "".join(d.get(c, c) for c in s)))
 
 
-def tables(res, claims, R):
+def tables(res, claims, R, extra):
     order = ["BayesOpt", "BayesOpt-ML", "BO", "UBO", "KG-UBO", "REBO", "UBO+map", "KG-UBO+map", "REBO+map-noreg", "REBO+map"]
+    R = dict(R)
+    for sc in ("rehearsal", "jitter", "same", "fresh"):
+        R[sc, "map", 30] = {r["object"]: r["map_alone"] for r in extra if (r["group"], r["sigma"], r["scenario"]) == ("confirm", 0.01, sc)}
+    order.append("map")
     out = []
     for m in order:
         cells = []
@@ -153,7 +160,7 @@ def tables(res, claims, R):
             best = min(ci(R[sc, q, 30])[0] for q in order)
             t = f"{mu:.1f}"
             cells.append((rf"\textbf{{{t}}}" if mu <= best + 1e-9 else t) + rf" {{\scriptsize[{lo:.1f}, {hi:.1f}]}}")
-        out.append(f"{LABEL[m]} & " + " & ".join(cells) + r"\\" + (r"\midrule" if m in ("BayesOpt-ML", "REBO") else ""))
+        out.append(f"{LABEL[m]} & " + " & ".join(cells) + r"\\" + (r"\midrule" if m in ("BayesOpt-ML", "REBO", "REBO+map") else ""))
     head = r"\begin{tabular}{@{}lcccc@{}}\toprule Method & rehearsal & jitter & same & fresh\\\midrule"
     (PAPER / "tab_main.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]) + "\n")
     out, fam = [], None
@@ -169,14 +176,47 @@ def tables(res, claims, R):
     (PAPER / "tab_claims.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]).replace("misspecified-x", r"misspecified $\times$") + "\n")
 
 
+WORD = {0.005: "Five", 0.01: "Ten", 0.015: "Fifteen"}
+
+
+def map_table(extra):
+    """Exploratory: the affordance map without trials, and the floor of a robot that cannot know its own offset."""
+    head = r"\begin{tabular}{@{}llcccccc@{}}\toprule Objects & $\sigma$ & Centre alone & Map alone & UBO & RE-BO + map & Floor & RE-BO + map vs.\ map alone\\\midrule"
+    out = []
+    for g, name in (("confirm", "unseen"), ("dev", "development")):
+        for sc in ("fresh", "same") if g == "confirm" else ("fresh",):
+            out.append(rf"\multicolumn{{8}}{{@{{}}l}}{{\emph{{{sc}}}, {name} objects}}\\")
+            for sig, w in WORD.items():
+                q = [r for r in extra if (r["group"], r["sigma"], r["scenario"]) == (g, sig, sc)]
+                mean = {k: 100 * np.mean([r[k] for r in q]) for k in ("centre", "map_alone", "UBO", "REBO+map")}
+                fl = f"{100*np.mean([r['no_register'] for r in q]):.1f}" if sc == "fresh" else "--"
+                m, lo, hi, win, n = map_alone.paired(extra, g, sig, sc, "REBO+map")
+                out.append(f"& {1000*sig:.0f}\\,mm & {mean['centre']:.1f} & {mean['map_alone']:.1f} & {mean['UBO']:.1f} & {mean['REBO+map']:.1f} & {fl} & {m:+.1f} [{lo:+.1f}, {hi:+.1f}]" + r"\\")
+                if g == "confirm" and sc == "fresh":
+                    num(f"Floor{w}", fl)
+        out.append(r"\midrule" if g == "confirm" else "")
+    (PAPER / "tab_map.tex").write_text("\n".join([head, *filter(None, out), r"\bottomrule\end{tabular}"]) + "\n")
+    for g, sig, sc in sorted({(r["group"], r["sigma"], r["scenario"]) for r in extra}):
+        tag = ("Dev" if g == "dev" else "") + "Map{}" + camel(sc) + WORD[sig]
+        q = [r["map_alone"] for r in extra if (r["group"], r["sigma"], r["scenario"]) == (g, sig, sc)]
+        m, lo, hi, win, n = map_alone.paired(extra, g, sig, sc, "REBO+map")
+        num(tag.format("").replace("Map", "Centre"), f"{100*np.mean([r['centre'] for r in extra if (r['group'], r['sigma'], r['scenario']) == (g, sig, sc)]):.1f}")
+        num(tag.format(""), f"{100*np.mean(q):.1f}"), num(tag.format("Gain"), f"{m:+.1f}"), num(tag.format("GainCI"), f"[{lo:+.1f}, {hi:+.1f}]"), num(tag.format("GainWin"), str(win))
+    q = [r for r in extra if (r["group"], r["sigma"], r["scenario"]) == ("confirm", 0.01, "fresh")]
+    num("WorstFresh", f"{100*max(r['REBO+map'] for r in q):.0f}")
+    num("WinFreshUBO", str(sum(r["UBO"] > r["REBO+map"] for r in q)))
+    num("CentreAsGood", str(sum(r["centre"] <= r["map_alone"] + 1e-9 for r in q)))
+    num("BelowFloor", str(sum(r["REBO+map"] < r["no_register"] for r in q)))
+
+
 def main():
     stats.aggregate(RAW, ROOT / "results/confirm/objects.csv")
     rows = list(csv.DictReader((ROOT / "results/confirm/objects.csv").open()))
     claims = json.loads((ROOT / "docs/claims.frozen.json").read_text())["claims"]
     res = stats.judge(rows, claims)
     (ROOT / "docs/claims.json").write_text(json.dumps({"claims": [{**c, "verdict": res[c["id"]][5]} for c in claims]}, indent=1) + "\n")
-    M = raw("main")
-    fig_curves(M), fig_coupling(raw("coupling")), fig_objects(M), fig_example(), tables(res, claims, M)
+    M, extra = raw("main"), map_alone.compute()
+    fig_curves(M, extra), fig_coupling(raw("coupling")), fig_objects(M), fig_example(), tables(res, claims, M, extra), map_table(extra)
     for c in claims:
         m, lo, hi, p, n, _ = res[c["id"]]
         i = camel(c["id"])

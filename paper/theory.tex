@@ -56,6 +56,15 @@ For every measurable $f:\R^d\to[0,1]$, $\mathrm{Reg}_f(P,Q)\le 2\,\TV(P,Q)$. If 
 
 The bound separates the cases sharply. In terms of $f$ or $h$, UBO uses the right law in \emph{rehearsal}, $\N(0,2\Sigma)$ instead of $\N(0,\Sigma)$ in \emph{jitter}, $\N(0,\Sigma)$ instead of $\N(0,2\Sigma)$ in \emph{fresh}, and $\N(0,\Sigma)$ instead of a point mass in \emph{same}. In the last case $\TV=1$, and being robust can cost the whole range of the reward; so can being nominal when the error is fresh. In the two intermediate cases the laws differ by a factor of two in variance, for which $\TV$ is $0.17$, $0.25$ and $0.31$ in $d=1,2,3$. \emph{Averaging too little by a factor of two is a mild error; averaging an error that does not exist is not.}
 
+\subsection{A floor without registration}
+Better data do not solve the problem either. Take $e_i=e'=0$, let $f$ be fixed, and let a rule know the surface of its session, $h=f(\cdot+b)$, without any error. We say that the rule \emph{moves with the session} if shifting the surface shifts its command: $\hat x(h(\cdot+c))=\hat x(h)-c$ for every $c$. Rules built on a prior that looks the same everywhere have this property, up to the edges of the workspace.
+
+\begin{proposition}[Floor]\label{th:floor}
+If $(b,b')$ is Gaussian, the expected deployment value of a rule that moves with the session is at most $\max_x\E f(x+\delta)$ with $\delta\sim\N(0,2(1-\rho)\Sigma_b)$. A rule that knows $f$ and $b$ reaches $\max_x\E f(x+\delta)$ with $\delta\sim\N(0,(1-\rho^2)\Sigma_b)$.
+\end{proposition}
+
+The first covariance is $2/(1+\rho)$ times the second. When the calibration is kept they are both zero, and there is nothing to gain from knowing $b$. When it is renewed they are $2\Sigma_b$ and $\Sigma_b$, and the difference is lost whatever the number of trials. A map in the frame of the object is not bound by the first limit, because it does not move with the session.
+
 \subsection{An affordance map is a registration signal}
 \label{sec:registration}
 Theorem~\ref{th:relative}(i) is a statement about ignorance: with a prior that looks the same everywhere, a session that is displaced as a whole is indistinguishable from another object. Perception breaks the symmetry. Let the prior mean of $f$ be an affordance map $m_0$, predicted from an image \emph{in the object frame}, and let the residual $f-m_0$ be a zero-mean stationary Gaussian process with kernel $k$.

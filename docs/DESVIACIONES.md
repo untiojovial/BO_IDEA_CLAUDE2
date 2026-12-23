@@ -23,6 +23,14 @@ agarrar en su máximo, sin ningún ensayo. Pérdida media (%), 23 objetos de con
 demostrable a no hacer ninguno, y la estimación apunta en contra. La ventaja sobre UBO es real, pero buena parte puede
 venir de tener un buen mapa. El paper debe decirlo junto a la afirmación principal, también en el resumen.
 
+El mismo control con los estudios de sigma, ya completos, en *fresh*: a 5 mm los ensayos compensan (+5,4 [+0,6, +11,7]) y a
+15 mm el mapa solo es mejor que RE-BO (−6,9 [−9,9, −4,3]).
+
+**Segundo control: ir al centro del objeto**, sin ensayos ni mapa. En *fresh* a 10 mm pierde un 13,1 %, la mitad que UBO, y en
+15 de los 23 objetos iguala o mejora al mapa. El banco de pruebas es, en ese sentido, fácil.
+
+**Suelo sin registro.** También se añadió después la proposición del suelo y su cálculo exacto por objeto (15,2 % a 10 mm).
+
 Se reproduce con `experiments/map_alone.py`; salida en `results/exploratory/`.
 
 ## 3. Interrupción de los estudios y variantes probadas sobre los objetos de confirmación

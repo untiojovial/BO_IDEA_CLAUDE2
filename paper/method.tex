@@ -1,6 +1,6 @@
 \section{Relative-error Bayesian optimisation}
 \label{sec:method}
-\textbf{Surrogate.} The reward is modelled with a Gaussian process with a Mat\'ern-5/2 kernel, a Gaussian level and a scaled-inverse-$\chi^2$ amplitude, both integrated in closed form. Length scale, noise ratio and the trust $\tau\in\{0,\tfrac12,1\}$ in the map (the prior mean is $\tau m_0$ plus the level) are averaged over a grid with their evidence. All methods share this surrogate, the initial trials, the set of commands and the random numbers.
+\textbf{Surrogate.} The reward is modelled with a Gaussian process with a Mat\'ern-5/2 kernel, a Gaussian level and a scaled-inverse-$\chi^2$ amplitude, both integrated in closed form. Length scale, noise ratio and the trust $\tau\in\{0,\tfrac12,1\}$ in the map (the prior mean is $\tau m_0$ plus the level) are averaged over a grid with their evidence. All the methods that we implemented share this surrogate, the initial trials, the set of commands and the random numbers; the BayesOpt library uses its own.
 
 \textbf{RE-BO.} The recommendation maximises $\E_{\delta\sim\N(0,D)}[\mu_n^g(x+\delta)]$ with $D$ from \eqref{eq:D}, computed by Gauss--Hermite quadrature on the kernel. Trials are chosen by the one-step knowledge gradient \cite{frazier2009knowledge} of that same quantity, i.e.\ by the expected increase of the best deployment value.
 

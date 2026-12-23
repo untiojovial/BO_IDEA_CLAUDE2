@@ -1,12 +1,14 @@
-rehearsal  mean regret %: map alone 4.5, REBO+map 1.9, UBO 7.5, UBO+map 7.3
-    REBO+map  minus map alone, advantage  +2.7 [-0.3,+7.0], better on 10/23
-    UBO       minus map alone, advantage  -2.9 [-6.2,+1.1], better on 2/23
-jitter     mean regret %: map alone 4.5, REBO+map 9.2, UBO 12.4, UBO+map 12.4
-    REBO+map  minus map alone, advantage  -4.7 [-8.1,-0.5], better on 4/23
-    UBO       minus map alone, advantage  -7.9 [-12.3,-3.3], better on 2/23
-same       mean regret %: map alone 22.8, REBO+map 1.7, UBO 2.4, UBO+map 2.4
-    REBO+map  minus map alone, advantage +21.0 [+13.6,+28.7], better on 17/23
-    UBO       minus map alone, advantage +20.4 [+13.3,+27.6], better on 20/23
-fresh      mean regret %: map alone 4.5, REBO+map 7.9, UBO 26.0, UBO+map 23.4
-    REBO+map  minus map alone, advantage  -3.4 [-7.0,+0.2], better on 7/23
-    UBO       minus map alone, advantage -21.5 [-26.7,-16.5], better on 0/23
+confirm   5 mm fresh      map_alone 10.7 centre 12.7 REBO+map 5.2 REBO+map-noreg 5.2 UBO+map 6.2 UBO 6.3, floor without registration 3.8 | REBO+map over map alone +5.4 [+0.6, +11.7] 11/23
+confirm   5 mm same       map_alone 15.1 centre 17.0 REBO+map 1.7 REBO+map-noreg 2.4 UBO+map 2.1 UBO 2.5 | REBO+map over map alone +13.4 [+6.2, +22.2] 15/23
+confirm  10 mm fresh      map_alone 4.5 centre 13.1 REBO+map 7.9 REBO+map-noreg 19.3 UBO+map 23.4 UBO 26.0, floor without registration 15.2 | REBO+map over map alone -3.4 [-7.1, +0.2] 7/23
+confirm  10 mm jitter     map_alone 4.5 centre 13.1 REBO+map 9.2 REBO+map-noreg 9.2 UBO+map 12.4 UBO 12.4 | REBO+map over map alone -4.7 [-8.1, -0.5] 4/23
+confirm  10 mm rehearsal  map_alone 4.5 centre 13.1 REBO+map 1.9 REBO+map-noreg 1.9 UBO+map 7.3 UBO 7.5 | REBO+map over map alone +2.7 [-0.3, +7.0] 10/23
+confirm  10 mm same       map_alone 22.8 centre 32.1 REBO+map 1.7 REBO+map-noreg 1.8 UBO+map 2.4 UBO 2.4 | REBO+map over map alone +21.0 [+13.7, +28.7] 17/23
+confirm  15 mm fresh      map_alone 2.1 centre 13.7 REBO+map 9.0 REBO+map-noreg 34.1 UBO+map 38.8 UBO 38.4, floor without registration 25.3 | REBO+map over map alone -6.9 [-9.9, -4.3] 1/23
+confirm  15 mm same       map_alone 35.2 centre 44.2 REBO+map 1.6 REBO+map-noreg 2.0 UBO+map 2.7 UBO 2.1 | REBO+map over map alone +33.6 [+24.1, +43.3] 22/23
+dev       5 mm fresh      map_alone 57.9 centre 27.8 REBO+map 7.3 REBO+map-noreg 4.9 UBO+map 11.3 UBO 14.2, floor without registration 3.7 | REBO+map over map alone +50.6 [+23.5, +78.0] 6/8
+dev       5 mm same       map_alone 60.0 centre 26.2 REBO+map 2.4 REBO+map-noreg 1.6 UBO+map 3.3 UBO 6.4 | REBO+map over map alone +57.6 [+28.1, +83.9] 7/8
+dev      10 mm fresh      map_alone 27.6 centre 26.8 REBO+map 12.6 REBO+map-noreg 16.3 UBO+map 23.2 UBO 21.9, floor without registration 12.0 | REBO+map over map alone +14.9 [-1.9, +36.7] 5/8
+dev      10 mm same       map_alone 42.4 centre 36.2 REBO+map 0.7 REBO+map-noreg 2.4 UBO+map 4.2 UBO 4.3 | REBO+map over map alone +41.7 [+18.2, +66.2] 7/8
+dev      15 mm fresh      map_alone 13.9 centre 24.5 REBO+map 18.1 REBO+map-noreg 31.4 UBO+map 38.2 UBO 37.3, floor without registration 20.7 | REBO+map over map alone -4.2 [-17.7, +11.1] 2/8
+dev      15 mm same       map_alone 38.5 centre 40.5 REBO+map 2.0 REBO+map-noreg 5.7 UBO+map 3.6 UBO 4.9 | REBO+map over map alone +36.5 [+18.9, +54.4] 7/8

@@ -150,9 +150,13 @@ def readiness():
     """What reviewers of a first-quartile robotics journal usually ask for. Informative: it never blocks."""
     rows, tex = _rows() or [], paper() or ""
     obj, met = {r["object"] for r in rows}, {r["method"] for r in rows}
+    ref = [r for r in csv.DictReader((read("results/exploratory/map_alone.csv") or "").splitlines())
+           if (r["group"], r["sigma"], r["scenario"]) == ("confirm", "0.01", "fresh")]
+    mean = {k: sum(float(r[k]) for r in ref) for k in ("REBO+map", "map_alone", "centre")} if ref else None
     return [("at least 15 unseen objects", len(obj) >= 15), ("original code of the rival (BayesOpt)", any("BayesOpt" in m for m in met)),
             ("re-implementation of UBO", "UBO" in met), ("ablation of each component", "REBO+map-noreg" in met),
             ("sensitivity to a wrong noise model", any(r["study"].startswith("misspecified") for r in rows)),
+            ("lower mean regret than the references without trials (fresh, 10 mm)", bool(mean) and mean["REBO+map"] < min(mean["map_alone"], mean["centre"])),
             ("limitations section", bool(re.search(r"\\section\*?\{[^}]*[Ll]imitation", tex))),
             ("validation on a real robot", "REAL_ROBOT_DATA" in tex), ("independent human review", (ROOT / "docs/REVISION_EXTERNA.md").exists())]
 

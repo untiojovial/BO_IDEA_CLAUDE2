@@ -1,0 +1,49 @@
+\section{Results}
+\label{sec:results}
+Table~\ref{tab:main} gives the final regret in the main study, Fig.~\ref{fig:curves} its evolution, and Table~\ref{tab:claims} every registered hypothesis with its verdict. In the text, differences are in points of the best value and positive when they favour our method.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fig_example}\caption{A development object (mustard bottle): simulated score of each planar offset of the gripper, and the affordance map predicted by networks that never saw it.}\label{fig:example}\end{figure}
+\begin{figure*}[t]\centering\includegraphics[width=\textwidth]{fig_curves}\caption{Regret on the \NObjects{} unseen objects, $\sigma=10$\,mm, $20$ seeds. Bands: $95\%$ bootstrap intervals over objects. BayesOpt reports only its final answer. The dashed line (exploratory) grasps at the maximum of the averaged affordance map without any trial.}\label{fig:curves}\end{figure*}
+\begin{table*}[t]\centering\footnotesize\caption{Final regret (\% of the best value) after $30$ trials, with $95\%$ intervals; $\sigma=10$\,mm, \NObjects{} unseen objects, $20$ seeds. In bold, the lowest mean of each column. $^\dagger$Not in the frozen protocol; added after seeing the other rows.}\label{tab:main}\input{tab_main}\end{table*}
+
+\subsection{When the robot is calibrated again}
+In the \emph{fresh} case RE-BO with the map ended at \NRMainFreshREBOWithmap\% and the published method, UBO, at \NRMainFreshUBO\%: a difference of \NEffPOne{} points, \NCIPOne.\claim{P1} The sign was the same on \NWinFreshUBO{} of the \NObjects{} objects (Fig.~\ref{fig:objects}). Giving the map to UBO as its prior mean did not close the gap (\NEffPTwo, \NCIPTwo),\claim{P2} nor did giving it our acquisition as well (\NEffPThree, \NCIPThree).\claim{P3} Against the original BayesOpt library the differences were \NEffPSix{} \NCIPSix{} and \NEffPSeven{} \NCIPSeven{} for its two configurations.\claim{P6}\claim{P7} BayesOpt is nominal and has no map, so these two numbers are a reference and not a measure of our idea. The average hides failures: on the worst object RE-BO with the map still lost \NWorstFresh\%.
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fig_objects}\caption{Difference between UBO and RE-BO with a map, object by object, $\sigma=10$\,mm.}\label{fig:objects}\end{figure}
+
+\subsection{Where the gain comes from}
+\textbf{Registration.} Without the step that infers the offset, and everything else equal, the method lost \NEffPFour{} points more, \NCIPFour.\claim{P4} This is what Proposition~\ref{th:floor} predicts. The floor of a robot that knows its session perfectly but not its offset is \NFloorTen\% on these objects. The methods that do not register ended at \NRMainFreshREBOWithmapNoreg\% or more; RE-BO with the map went below it, on average and on \NBelowFloor{} of the \NObjects{} objects.
+
+\textbf{Not the law.} Replacing $\Sigma$ by $2\Sigma$, with the same acquisition and no map, made no measurable difference (\NEffLOne, \NCILOne).\negative{L1} The same happened when only the recommendation was changed on the trials of BayesOpt (\NEffROne, \NCIROne).\negative{R1} Theorem~\ref{th:price} announced a mild cost, and an exact computation with unlimited data agrees: on these objects UBO's law costs \NUnlFreshTen\% on average in \emph{fresh} and at most \NUnlMaxFreshTen\% (Table~\ref{tab:unlimited}).
+
+\textbf{Nor the tempering.} The untempered posterior gave similar regrets (\NEffTOne, \NCITOne{} in \emph{fresh}; \NEffTTwo, \NCITTwo{} in \emph{same}).\negative{T1}\negative{T2} We keep $\alpha$ because it was fixed in advance, and claim nothing for it.
+
+\begin{table}[t]\centering\footnotesize\caption{Exploratory. Regret of using UBO's law when the reward surface is known exactly: mean over objects (maximum), in \%.}\label{tab:unlimited}\input{tab_unlimited}\end{table}
+
+\subsection{Where it does not help}
+\textbf{One calibration for everything.} In \emph{same}, the full method and the published UBO were not separated: \NEffPFive{} \NCIPFive{} at $10$\,mm, \NEffFFive{} \NCIFFive{} at $5$\,mm and \NEffHFive{} \NCIHFive{} at $15$\,mm.\negative{P5}\negative{F5}\negative{H5} With our acquisition on both sides, not averaging was favourable, by \NEffLTwo{} \NCILTwo{} without the map and \NEffLFour{} \NCILFour{} with it.\claim{L2}\claim{L4} However, plain expected improvement without any averaging reached \NRMainSameBO\%, the value of our full method. In this case the advice is simply not to average. With the trials of BayesOpt the rule did not matter (\NEffRTwo, \NCIRTwo).\negative{R2}
+
+\textbf{Errors redrawn at every motion.} In \emph{jitter} the data went against our rule. Theorem~\ref{th:relative} says that averaging again is unnecessary, and yet the method that averaged again was favoured: RE-BO against UBO with the same acquisition gave \NEffLThree{} \NCILThree{} without the map and \NEffLFive{} \NCILFive{} with it, and on the trials of BayesOpt \NEffRThree{} \NCIRThree.\negative{L3}\negative{L5}\negative{R3} The theorem is exact for a Gaussian surrogate with the correct noise. Jittered rewards are nearly binary, with a variance that depends on the command, and after $30$ trials additional smoothing probably acts as a regulariser; with unlimited data it costs \NUnlJitterTen\%. Against the published UBO, RE-BO was not separated either (\NEffATwo, \NCIATwo).\negative{A2}
+
+\textbf{Exact trials.} In \emph{rehearsal} both laws coincide. The difference with the published UBO (\NEffAOne, \NCIAOne) is due to the acquisition alone.\claim{A1}
+
+\textbf{Small errors.} At $5$\,mm none of the comparisons of the \emph{fresh} case was conclusive: \NEffFOne{} \NCIFOne{} against UBO, \NEffFTwo{} \NCIFTwo{} against UBO with the map, \NEffFThree{} \NCIFThree{} with our acquisition and \NEffFFour{} \NCIFFour{} against our method without registration.\negative{F1}\negative{F2}\negative{F3}\negative{F4} The floor is then only \NFloorFive\%, and there is little to gain. At $15$\,mm, where it is \NFloorFifteen\%, the same four differences were \NEffHOne, \NEffHTwo, \NEffHThree{} and \NEffHFour, all conclusive.\claim{H1}\claim{H2}\claim{H3}\claim{H4}
+
+\begin{figure}[t]\centering\includegraphics[width=\columnwidth]{fig_coupling}\caption{Regret against the correlation between the offset of learning and that of deployment; $\sigma=10$\,mm, $10$ seeds. At $\rho=\tfrac12$ the laws of UBO and RE-BO are identical.}\label{fig:coupling}\end{figure}
+
+\subsection{Coupling and wrong assumptions}
+Fig.~\ref{fig:coupling} moves continuously from \emph{fresh} to \emph{same}. The nominal method suffers most when calibrations are unrelated and UBO loses its advantage over it when they are the same, as Table~\ref{tab:cases} says; the benefit of the map shrinks as $\rho$ grows and disappears at $\rho=1$. When the method believed half or twice the true $\sigma$ its regret in \emph{fresh} rose to \NRMisspecifiedXZeropFiveFreshREBOWithmap\% and \NRMisspecifiedXTwoFreshREBOWithmap\%, and when it believed $\rho=\tfrac12$ to \NRMisspecifiedRhoFreshREBOWithmap\%. Under the same wrong beliefs it still lost less than UBO (KG) in the first two cases (\NEffMOne{} and \NEffMTwo{} points) and than RE-BO without a map in the third (\NEffMThree).\claim{M1}\claim{M2}\claim{M3}
+
+\subsection{Exploratory: are the trials worth making?}
+\label{sec:notrials}
+Two references without any trial were missing from our protocol, and we added them after seeing the results above. The first grasps at the maximum of the affordance map averaged over $\Sigma$. The second aims at the centre of the object and does not even use the map. Table~\ref{tab:map} compares them with the learners on the same episodes.
+
+\begin{table*}[t]\centering\footnotesize\caption{Exploratory. Regret (\%) of two references without trials, of the learners after $30$ trials, and of the floor of Proposition~\ref{th:floor}. Last column: difference in favour of RE-BO with the map, with its $95\%$ interval, not corrected for multiplicity. RE-BO was tuned on the development objects, which favours it there.}\label{tab:map}\input{tab_map}\end{table*}
+
+In \emph{fresh} at $10$\,mm the map alone lost \NMapFreshTen\%, less than any learner; its difference with RE-BO is not conclusive (\NMapGainFreshTen, \NMapGainCIFreshTen). At $15$\,mm the map alone was clearly preferable (\NMapGainFreshFifteen, \NMapGainCIFreshFifteen), and also in \emph{jitter} (\NMapGainJitterTen, \NMapGainCIJitterTen). At $5$\,mm the trials paid (\NMapGainFreshFive, \NMapGainCIFreshFive). When the calibration was kept, trials were worth their cost at every noise level: at $10$\,mm the map alone lost \NMapSameTen\% and RE-BO \NRMainSameREBOWithmap\%.
+
+The theory explains the pattern. The trials of a session are taken in its displaced frame, so what they teach is spoiled by a new calibration; the map lives in the frame of the object and only suffers the error of deployment. When the calibration is kept, the opposite happens: the trials already contain the displacement that will be found again, and the map ignores it. A large $\sigma$ also flattens the averaged map and hides its local errors, while at $5$\,mm they matter.
+
+Two facts qualify this. On the development objects, where the maps were worse, the map alone lost \NDevMapFreshTen\% at $10$\,mm and RE-BO less, although the interval of the difference still contains zero. And the benchmark is easier than it seems: aiming at the centre lost \NCentreFreshTen\% in \emph{fresh}, about half of UBO's loss, and on \NCentreAsGood{} of the \NObjects{} objects it was at least as good as the map, because many YCB objects are held well by the middle.
+
+\begin{table*}[t]\centering\scriptsize\caption{All registered hypotheses. \nonclaim``Superior'': interval above zero and Holm-corrected $p<0.05$ within the family. ``Inferior'': interval below zero.}\label{tab:claims}\input{tab_claims}\end{table*}

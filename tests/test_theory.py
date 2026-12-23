@@ -209,3 +209,25 @@ def test_evidence_matches_the_dense_gaussian_with_student_t_marginal():
         return evidence(K0, nz, y[None], a0)[0][0], dense
     a, b = pair(1.0, 0.1, 0.3), pair(0.5, 1.0, 0.6)
     assert abs((a[0] - b[0]) - (a[1] - b[1])) < 1e-9
+
+
+@pytest.mark.parametrize("rho", [0.0, 0.4, 1.0])
+def test_floor_of_a_rule_that_moves_with_the_session(rho):
+    """A rule that knows h = f(.+b) and is equivariant deploys x_f - b: its mean value is f averaged over N(0, 2(1-rho) s^2)."""
+    rng, s, n = np.random.default_rng(3), 0.7, 400_000
+    c, w, a = rng.uniform(-3, 3, 6), rng.uniform(0.3, 1.0, 6), rng.uniform(0.2, 1.0, 6)
+
+    def smooth(x, var):                                               # sum of Gaussians averaged over N(0, var), closed form
+        v = w ** 2 + var
+        return (a * w / np.sqrt(v) * np.exp(-(np.asarray(x)[..., None] - c) ** 2 / (2 * v))).sum(-1)
+
+    grid = np.linspace(-6, 6, 4001)
+    b = s * rng.standard_normal(n)
+    b2 = rho * b + np.sqrt(1 - rho ** 2) * s * rng.standard_normal(n)
+    floor = smooth(grid, 2 * (1 - rho) * s ** 2).max()
+    informed = smooth(grid, (1 - rho ** 2) * s ** 2).max()
+    for x_f in (grid[smooth(grid, 2 * (1 - rho) * s ** 2).argmax()], grid[smooth(grid, 0.0).argmax()], 0.5):
+        value = smooth(x_f - b + b2, 0.0)
+        assert abs(value.mean() - smooth(x_f, 2 * (1 - rho) * s ** 2)) < 5 * value.std() / np.sqrt(n) + 1e-9
+        assert value.mean() <= floor + 5 * value.std() / np.sqrt(n) + 1e-9
+    assert floor <= informed + 1e-9
