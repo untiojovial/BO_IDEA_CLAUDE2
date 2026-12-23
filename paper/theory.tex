@@ -16,7 +16,7 @@ Table~\ref{tab:cases} lists the four cases studied in the literature or found in
 Let $h(x)=f(x+b)$ be the reward surface as the session sees it and $g(x)=\E[h(x+e)\mid h]$ the regression function of the trials, i.e.\ what any regression of $y$ on the commanded $x$ estimates.
 
 \begin{theorem}[Relative error]\label{th:relative}
-Let the prior of $f$ be a stationary process with constant mean, and let $(b,b')$ have any law independent of $f$. Then:
+Let the prior of $f$ be a stationary process with constant mean, let $(b,b')$ have any law independent of $f$, and let each $x_i$ depend only on the previous data. Then:
 \begin{enumerate}
 \item[(i)] $h$ has the law of $f$ and is independent of $(b,b')$; the data carry no information on the shared error, $p(b,b'\mid\mathcal D_n)=p(b,b')$;
 \item[(ii)] $W_n(x)=\E\bigl[\mu^h_n(x+\Delta+e')\bigr]$ with $\mu^h_n(x)=\E[h(x)\mid\mathcal D_n]$ and $\Delta=b'-b$ independent of $\mathcal D_n$;
@@ -54,9 +54,10 @@ Suppose that data are unlimited and that a method maximises $V_Q(x)=\int f(x+\de
 For every measurable $f:\R^d\to[0,1]$, $\mathrm{Reg}_f(P,Q)\le 2\,\TV(P,Q)$. If $P=\N(0,S)$ and $Q=\N(0,T)$ with $S\preceq T$ or $T\preceq S$ (singular covariances allowed), then $\sup_f\mathrm{Reg}_f(P,Q)\ge\TV(P,Q)$.
 \end{theorem}
 
-The bound separates the cases sharply. When the error is the same in both phases, $P$ is a point mass, $\TV=1$ and being robust can cost the whole range of the reward; the same holds for being nominal when the error is fresh. When the error is fresh, UBO confuses $\N(0,2\sigma^2I)$ with $\N(0,\sigma^2I)$, for which $\TV$ is $0.17$, $0.25$ and $0.31$ in $d=1,2,3$. \emph{Averaging too little by a factor of two is a mild error; averaging an error that does not exist is not.}
+The bound separates the cases sharply. In terms of $f$ or $h$, UBO uses the right law in \emph{rehearsal}, $\N(0,2\Sigma)$ instead of $\N(0,\Sigma)$ in \emph{jitter}, $\N(0,\Sigma)$ instead of $\N(0,2\Sigma)$ in \emph{fresh}, and $\N(0,\Sigma)$ instead of a point mass in \emph{same}. In the last case $\TV=1$, and being robust can cost the whole range of the reward; so can being nominal when the error is fresh. In the two intermediate cases the laws differ by a factor of two in variance, for which $\TV$ is $0.17$, $0.25$ and $0.31$ in $d=1,2,3$. \emph{Averaging too little by a factor of two is a mild error; averaging an error that does not exist is not.}
 
 \subsection{An affordance map is a registration signal}
+\label{sec:registration}
 Theorem~\ref{th:relative}(i) is a statement about ignorance: with a prior that looks the same everywhere, a session that is displaced as a whole is indistinguishable from another object. Perception breaks the symmetry. Let the prior mean of $f$ be an affordance map $m_0$, predicted from an image \emph{in the object frame}, and let the residual $f-m_0$ be a zero-mean stationary Gaussian process with kernel $k$.
 
 \begin{theorem}[Registration]\label{th:registration}
@@ -64,7 +65,7 @@ With $K=k(X,X)+\varsigma^2I$, where $\varsigma^2$ is the variance of $\eta_i$, a
 \begin{equation}
  p(b\mid\mathcal D_n)\;\propto\;p(b)\,\N\bigl(y;\,m_0(X+b),\,K\bigr). \label{eq:posterior}
 \end{equation}
-The Fisher information on $b$ is $J(b)=\nabla m_0(X+b)^\top K^{-1}\nabla m_0(X+b)$. It vanishes if $m_0$ is constant. If $\partial_um_0$ belongs to the reproducing kernel Hilbert space $\mathcal H_k$ for a direction $u$, then $u^\top J(b)\,u\le\|\partial_um_0\|^2_{\mathcal H_k}$ for every design and every $n$, and the bound is the supremum over finite designs with $\varsigma\to0$. For any estimator, $\E\|\hat b-b\|^2\ge\operatorname{tr}\bigl[(\Sigma_b^{-1}+\E J(b))^{-1}\bigr]$.
+For a design fixed in advance, the Fisher information on $b$ is $J(b)=\nabla m_0(X+b)^\top K^{-1}\nabla m_0(X+b)$. It vanishes if $m_0$ is constant. If $\partial_um_0$ belongs to the reproducing kernel Hilbert space $\mathcal H_k$ for a direction $u$, then $u^\top J(b)\,u\le\|\partial_um_0\|^2_{\mathcal H_k}$ for every $X$ and every $n$, and the bound is the supremum over finite designs with $\varsigma\to0$. For any estimator, $\E\|\hat b-b\|^2\ge\operatorname{tr}\bigl[(\Sigma_b^{-1}+\E J(b))^{-1}\bigr]$.
 \end{theorem}
 
 Three consequences guide the method. Touching the object \emph{measures the calibration error} if, and only if, there is a map whose gradient is not zero; the informative trials are those at the contours of the map, where it changes; and registration never becomes perfect, because a finite discrepancy between map and object can always be mistaken for a displacement. Once $b$ is partially known the value of a command is

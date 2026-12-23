@@ -86,11 +86,12 @@ def fig_coupling(R):
 def fig_objects(R):
     fig, ax = plt.subplots(1, 2, figsize=(3.4, 3.0), sharey=True)
     objs = sorted(R["fresh", "UBO", 30], key=lambda o: R["fresh", "UBO", 30][o] - R["fresh", "REBO+map", 30][o])
+    lim = 1.05 * max(abs(100 * (R[sc, "UBO", 30][o] - R[sc, "REBO+map", 30][o])) for sc in ("fresh", "same") for o in objs)
     for a, sc in zip(ax, ("fresh", "same")):
         d = np.array([100 * (R[sc, "UBO", 30][o] - R[sc, "REBO+map", 30][o]) for o in objs])
         a.barh(range(len(objs)), d, height=0.62, color=np.where(d >= 0, "#257de0", "#ec4647"))
-        a.axvline(0, color=MUTED, lw=0.6), a.set_title(sc, fontsize=8), a.grid(axis="y", visible=False)
-        a.set_yticks(range(len(objs)), [re.sub(r"^\d+(-\w)?_", "", o).replace("_", " ") for o in objs], fontsize=5.5)
+        a.axvline(0, color=MUTED, lw=0.6), a.set_title(sc, fontsize=8), a.set_xlim(-lim, lim), a.grid(axis="y", visible=False)
+        a.set_yticks(range(len(objs)), [o.replace("_", " ") for o in objs], fontsize=5.5)
     fig.supxlabel("regret of UBO minus regret of RE-BO + map (points)", fontsize=7.5, y=0.0)
     fig.savefig(PAPER / "fig_objects.pdf"), plt.close(fig)
 
@@ -109,6 +110,25 @@ def fig_example(name="006_mustard_bottle"):
     fig.savefig(PAPER / "fig_example.pdf"), plt.close(fig)
 
 
+def unlimited(objs):
+    """Regret (%) of maximising the wrong average when the reward surface is known exactly. Exploratory, no optimiser."""
+    from relbo.scenarios import Bank, grid_for
+    head = r"\begin{tabular}{@{}lccc@{}}\toprule $\sigma$ & jitter & same & fresh\\\midrule"
+    out, res = [], {}
+    for mm in (5, 10, 15):
+        s2, cells = (mm / 1000) ** 2, {"jitter": [], "same": [], "fresh": []}
+        for o in objs:
+            b = Bank(ROOT / f"data/banks/{o}.npz")
+            X = grid_for(b).X
+            V = {k: b.interp(b.smooth(k * s2), X) for k in (0, 1, 2)}
+            for sc, true, used in (("jitter", 1, 2), ("same", 0, 1), ("fresh", 2, 1)):
+                cells[sc].append(float(1 - V[true][V[used].argmax()] / V[true].max()))
+        res[mm] = {k: (100 * np.mean(v), 100 * np.max(v)) for k, v in cells.items()}
+        out.append(f"{mm}\\,mm & " + " & ".join(f"{m:.1f} ({x:.0f})" for m, x in res[mm].values()) + r"\\")
+    (PAPER / "tab_unlimited.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]) + "\n")
+    return res
+
+
 NUM = {}
 
 
@@ -119,12 +139,12 @@ def num(name, value):
 
 
 def camel(s):
-    d = {"0": "Zero", "1": "One", "2": "Two", "3": "Three", "4": "Four", "5": "Five", "x": "x", ".": "p", ">": "By", "+": "With"}
+    d = {"0": "Zero", "1": "One", "2": "Two", "3": "Three", "4": "Four", "5": "Five", "6": "Six", "7": "Seven", "8": "Eight", "9": "Nine", ".": "p", ">": "By", "+": "With"}
     return "".join(w[:1].upper() + w[1:] for w in re.split(r"[-_ ]", "".join(d.get(c, c) for c in s)))
 
 
 def tables(res, claims, R):
-    order = ["BayesOpt", "BayesOpt-ML", "BO", "UBO", "KG-UBO", "REBO", "BO+map", "UBO+map", "KG-UBO+map", "REBO+map-noreg", "REBO+map"]
+    order = ["BayesOpt", "BayesOpt-ML", "BO", "UBO", "KG-UBO", "REBO", "UBO+map", "KG-UBO+map", "REBO+map-noreg", "REBO+map"]
     out = []
     for m in order:
         cells = []
@@ -134,7 +154,8 @@ def tables(res, claims, R):
             t = f"{mu:.1f}"
             cells.append((rf"\textbf{{{t}}}" if mu <= best + 1e-9 else t) + rf" {{\scriptsize[{lo:.1f}, {hi:.1f}]}}")
         out.append(f"{LABEL[m]} & " + " & ".join(cells) + r"\\" + (r"\midrule" if m in ("BayesOpt-ML", "REBO") else ""))
-    (PAPER / "tab_main.tex").write_text("\n".join(out) + "\n")
+    head = r"\begin{tabular}{@{}lcccc@{}}\toprule Method & rehearsal & jitter & same & fresh\\\midrule"
+    (PAPER / "tab_main.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]) + "\n")
     out, fam = [], None
     for c in claims:
         m, lo, hi, p, _, v = res[c["id"]]
@@ -144,7 +165,8 @@ def tables(res, claims, R):
         ps = "$<$0.001" if p < 0.001 else f"{p:.3f}"
         out.append(f"{c['id']} & {c['study']}, {c['scenario']} & {LABEL[c['method']]} & {LABEL[c['rival']]} & "
                    f"{100*m:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] & {ps} & {v}" + r"\\")
-    (PAPER / "tab_claims.tex").write_text("\n".join(out).replace("-x", r" $\times$") + "\n")
+    head = r"\begin{tabular}{@{}lllllll@{}}\toprule Id & Study, case & Method & Rival & Rival $-$ method [95\% CI] & $p$ & Verdict\\\midrule"
+    (PAPER / "tab_claims.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]).replace("misspecified-x", r"misspecified $\times$") + "\n")
 
 
 def main():
@@ -170,6 +192,9 @@ def main():
     num("Objects", str(len(used))), num("ConfirmTotal", str(len(CONFIRM))), num("DevTotal", str(len(DEV)))
     num("DevUsed", str(sum((ROOT / f"data/maps/{o}.npz").exists() for o in DEV)))
     num("Runs", f"{sum(len(json.loads(x)['regret']) for p in RAW.glob('*.jsonl') for x in p.open()):,}".replace(",", r"\,"))
+    for mm, d in unlimited(sorted(used)).items():
+        for sc, (m, x) in d.items():
+            num(f"Unl{camel(sc)}{ {5: 'Five', 10: 'Ten', 15: 'Fifteen'}[mm] }", f"{m:.1f}"), num(f"UnlMax{camel(sc)}{ {5: 'Five', 10: 'Ten', 15: 'Fifteen'}[mm] }", f"{x:.0f}")
     acc = []
     for o in sorted(used):
         F, m = np.load(ROOT / f"data/banks/{o}.npz")["F"].ravel(), np.load(ROOT / f"data/maps/{o}.npz")["mean"].ravel()

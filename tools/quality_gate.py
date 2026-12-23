@@ -117,6 +117,8 @@ def numbers():
     tex, num, gen = paper(), read("paper/numbers.tex"), read("results/numbers.sha256")
     if tex is None:
         return PEND, "no paper yet"
+    if num is None and gen is None:
+        return PEND, "experiments/analyse.py has not been run yet"
     if num is None or gen is None or hashlib.sha256(num.encode()).hexdigest() != gen.strip():
         return FAIL, "paper/numbers.tex is missing or was edited by hand (run experiments/analyse.py)"
     have = set(re.findall(r"\\newcommand\{\\(N[A-Za-z]+)\}", num))
