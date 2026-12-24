@@ -2,7 +2,6 @@
 
 The statistics are those frozen for round 1 (tools/stats.py), applied to the claims of docs/ronda2/claims.frozen.json.
 """
-import csv
 import hashlib
 import json
 import re
@@ -18,6 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "src"), str(ROOT)]
+import crossed  # noqa: E402
 import stats  # noqa: E402
 
 RES, DOCS, PAPER, DATA = ROOT / "results/round2", ROOT / "docs/ronda2", ROOT / "paper", ROOT / "data/round2"
@@ -88,7 +88,6 @@ def fig_scatter(R):
     fig, ax = plt.subplots(figsize=(2.9, 2.7))
     ax.plot([0, 100], [0, 100], color=INK, lw=0.9, ls=(0, (4, 2)))
     ax.scatter(x, y, s=16, color=np.where(y <= x, BLUE, RED), edgecolor="white", lw=0.5, zorder=3)
-    ax.text(62, 14, "trials helped", color=INK, fontsize=7), ax.text(5, 78, "trials hurt", color=INK, fontsize=7)
     ax.set_xlabel("regret of the map alone (%)"), ax.set_ylabel("regret after 30 trials (%)"), ax.set_xlim(-3, 103), ax.set_ylim(-3, 103)
     fig.savefig(PAPER / "fig_scatter.pdf"), plt.close(fig)
 
@@ -125,27 +124,30 @@ def tables(R, claims, res):
     (PAPER / "tab_two.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]) + "\n")
     out, fam = [], None
     for c in claims:
-        m, lo, hi, p, _, v = res[c["id"]]
+        v, f, x, k = res[c["id"]]
         if fam and fam != c["family"]:
             out.append(r"\midrule")
         fam = c["family"]
-        out.append(f"{c['id']} & {c['study']}, {c['scenario']} & {LABEL[c['rival']]} & {100*m:+.1f} [{100*lo:+.1f}, {100*hi:+.1f}] & "
-                   f"{'$<$0.001' if p < 0.001 else f'{p:.3f}'} & {v}" + r"\\")
-    head = r"\begin{tabular}{@{}llllll@{}}\toprule Id & Study, case & Rival & Rival $-$ OF-BO [95\% CI] & $p$ & Verdict\\\midrule"
+        out.append(f"{c['id']} & {c['study']}, {c['scenario']} & {LABEL[c['rival']]} & {100*x[0]:+.1f} & [{100*f[1]:+.1f}, {100*f[2]:+.1f}] & [{100*x[1]:+.1f}, {100*x[2]:+.1f}] & "
+                   f"{'$<$0.001' if x[3] < 0.001 else f'{x[3]:.3f}'} & " + (f"{100*k[0]:+.1f} [{100*k[1]:+.1f}, {100*k[2]:+.1f}]" if k else "--") + f" & {v}" + r"\\")
+    head = (r"\begin{tabular}{@{}lllrllllll@{}}\toprule & & & Rival & Frozen & \multicolumn{2}{l}{Objects and sessions} & Own offsets &\\"
+            r"Id & Study, case & Rival & $-$ OF-BO & 95\% CI & 95\% CI & $p$ & (check) & Verdict\\\midrule").replace("lllrllllll", "lllrlllll")
     (PAPER / "tab_claims_two.tex").write_text("\n".join([head, *out, r"\bottomrule\end{tabular}"]).replace("believed-x", r"believed $\times$") + "\n")
 
 
 def main():
     stats.aggregate(RES / "raw", RES / "objects.csv")
-    rows = list(csv.DictReader((RES / "objects.csv").open()))
     claims = json.loads((DOCS / "claims.frozen.json").read_text())["claims"]
-    res = stats.judge(rows, claims)
-    (DOCS / "claims.json").write_text(json.dumps({"claims": [{**c, "verdict": res[c["id"]][5]} for c in claims]}, indent=1) + "\n")
+    res = crossed.verdicts(RES, claims)                               # id: (verdict of the paper, frozen analysis, crossed analysis, check)
+    (DOCS / "claims.json").write_text(json.dumps({"claims": [{**c, "verdict": res[c["id"]][0]} for c in claims]}, indent=1) + "\n")
     R = raw()
     fig_gain(R), fig_scatter(R), tables(R, claims, res)
     for c in claims:
-        m, lo, hi, p, n, _ = res[c["id"]]
-        num(f"Eff{camel(c['id'])}", f"{100*m:+.1f}"), num(f"CI{camel(c['id'])}", f"[{100*lo:+.1f}, {100*hi:+.1f}]"), num(f"P{camel(c['id'])}", "<0.001" if p < 0.001 else f"={p:.3f}")
+        _, f, x, k = res[c["id"]]
+        i = camel(c["id"])                                              # CI: crossed analysis; FrozenCI: the frozen one; Own: one offset per session
+        num(f"Eff{i}", f"{100*x[0]:+.1f}"), num(f"CI{i}", f"[{100*x[1]:+.1f}, {100*x[2]:+.1f}]"), num(f"FrozenCI{i}", f"[{100*f[1]:+.1f}, {100*f[2]:+.1f}]")
+        if k:
+            num(f"OwnEff{i}", f"{100*k[0]:+.1f}"), num(f"OwnCI{i}", f"[{100*k[1]:+.1f}, {100*k[2]:+.1f}]")
     for (st, sc, mm, m, b), d in R.items():
         if b in (0, 30):
             num(f"R{camel(st)}{camel(sc)}{camel(str(mm))}{camel(m)}" + ("Start" if b == 0 else ""), f"{100*np.mean(list(d.values())):.1f}")
@@ -165,6 +167,18 @@ def main():
             m, lo, hi = ci(paired(R["two", sc, 10, "map", 0], R["two", sc, 10, "OF-BO", t]))
             num(f"Gain{s}{camel(str(t))}", f"{m:+.1f}"), num(f"GainCI{s}{camel(str(t))}", f"[{lo:+.1f}, {hi:+.1f}]")
     promises(sorted((RES / "raw").glob("two.*.jsonl")))
+    # descriptive, no hypothesis: objects whose map was already good, and the learner of round 1 with the new map
+    start, end = R["two", "fresh", 10, "map", 0], R["two", "fresh", 10, "OF-BO", 30]
+    for name, keep in (("Good", [o for o in objects if start[o] < 0.05]), ("Bad", [o for o in objects if start[o] >= 0.05])):
+        m, lo, hi = ci([start[o] - end[o] for o in keep])
+        num(f"{name}Map", str(len(keep))), num(f"{name}MapEff", f"{m:+.1f}"), num(f"{name}MapCI", f"[{lo:+.1f}, {hi:+.1f}]")
+    m, lo, hi = ci(paired(R["rivals", "fresh", 10, "map", 30], R["rivals", "fresh", 10, "REBO+map", 30]))
+    num("OldEff", f"{m:+.1f}"), num("OldCI", f"[{lo:+.1f}, {hi:+.1f}]")
+    own = crossed.cells((RES / "independent").glob("*.jsonl"))         # one offset per session
+    for (st, sc, m), q in own.items():
+        num(f"OwnR{camel(st)}{camel(sc)}{camel(m)}", f"{100*np.mean(list(q.values())):.1f}")
+    if own:
+        num("OwnSessions", str(len(own["rivals", "fresh", "OF-BO"])))
     corr = []
     for o in objects:
         F, z = np.load(DATA / f"banks/{o}.npz")["F"].ravel(), np.load(DATA / f"maps/{o}.npz")
@@ -174,8 +188,7 @@ def main():
     text = "% generated by experiments/round2/analyse.py; do not edit\n" + "".join(rf"\newcommand{{\{k}}}{{{v}}}" + "\n" for k, v in sorted(NUM.items()))
     (PAPER / "numbers_two.tex").write_text(text)
     (ROOT / "results/numbers_two.sha256").write_text(hashlib.sha256(text.encode()).hexdigest() + "\n")
-    for i, r in res.items():
-        print(f"{i:6s} {100*r[0]:+6.1f} [{100*r[1]:+.1f}, {100*r[2]:+.1f}] p={r[3]:.4f} n={r[4]} {r[5]}")
+    print(" ".join(f"{i}={r[0]}" for i, r in res.items()))
 
 
 if __name__ == "__main__":

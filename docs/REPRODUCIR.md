@@ -50,7 +50,9 @@ Las tablas simuladas, los modelos y los mapas están en `data/round2/`. Con ello
 export RELBO_PYTHON=.venv/bin/python BAYESOPT_LIB=...
 $RELBO_PYTHON experiments/round2/build_maps.py predict data/round2/models confirm
 for s in two rivals sigma ablation believed; do bash experiments/round2/run_confirm.sh $s; done
+bash experiments/round2/run_independent.sh             # comprobación con un desplazamiento por sesión
 $RELBO_PYTHON experiments/round2/analyse.py             # tablas, figuras y paper/numbers_two.tex
+python3 tools/crossed.py                               # veredictos de las dos rondas, análisis congelado y estricto
 ```
 
 Para empezar desde cero hacen falta los modelos *Google Scanned Objects* (Downs et al., 2022; licencia CC-BY 4.0) en la

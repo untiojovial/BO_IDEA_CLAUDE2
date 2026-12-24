@@ -115,7 +115,7 @@
    "method": "OF-BO",
    "rival": "OF-BO-noreg",
    "family": "ablation",
-   "verdict": "superior"
+   "verdict": "inconclusive"
   },
   {
    "id": "K2",
@@ -133,7 +133,7 @@
    "method": "OF-BO",
    "rival": "OF-BO-flat",
    "family": "ablation",
-   "verdict": "superior"
+   "verdict": "inconclusive"
   },
   {
    "id": "W1",
@@ -142,7 +142,7 @@
    "method": "OF-BO",
    "rival": "map",
    "family": "believed",
-   "verdict": "superior"
+   "verdict": "inconclusive"
   },
   {
    "id": "W2",

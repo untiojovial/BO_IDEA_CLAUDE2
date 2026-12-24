@@ -63,3 +63,9 @@ mismo código, y las celdas ya terminadas se conservaron. Una segunda versión d
 protocolo.
 
 Datos y código de las variantes: `docs/exploratorio/`.
+
+## 4. Sesiones compartidas entre objetos (descubierto en la ronda 2)
+
+Los 23 objetos comparten los mismos 20 desplazamientos de sesión, y los intervalos congelados no lo tienen en cuenta. Se han
+repetido las 32 comparaciones con objetos y sesiones aleatorios (`tools/crossed.py`): los intervalos se ensanchan y **ningún
+veredicto cambia**. Detalles en [`ronda2/DESVIACIONES.md`](ronda2/DESVIACIONES.md).

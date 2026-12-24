@@ -18,6 +18,30 @@ mínima. Con él, cada agarre también mide la calibración, dentro de unos lím
 
 ## Resultados
 
+### Ronda 2: contra el mapa solo, en 104 objetos nuevos
+
+El método nuevo, **OF-BO**, aprende de otros objetos *dónde y cuánto se equivoca un mapa*, e infiere a la vez ese error y el
+desplazamiento de la sesión. Su decisión sin ensayos es la del mapa, así que la diferencia es exactamente lo que valen los ensayos.
+Protocolo nuevo, congelado antes de tocar los objetos (*Google Scanned Objects*). Pérdida media (%), sigma = 10 mm:
+
+| Caso | Mapa solo, 0 ensayos | OF-BO, 30 ensayos | Ventaja, puntos (IC 95 %) |
+|---|---|---|---|
+| *fresh* | 21,1 | **9,1** | +12,0 [7,3; 16,6] |
+| *jitter* | 21,1 | **9,1** | +12,0 [7,3; 16,7] |
+| *rehearsal* | 21,1 | **4,8** | +16,3 [11,0; 21,7] |
+| *same* | 41,7 | **4,7** | +37,0 [23,3; 50,8] |
+
+- **Toda la ganancia viene de los mapas malos.** En los 57 objetos cuyo mapa ya perdía menos de un 5 %, los ensayos no aportan
+  nada (−0,3). En los otros 47 ahorran 26,8 puntos. Son un seguro contra un mapa malo, no una forma de afinar uno bueno.
+- **También pierde menos** que UBO, UBO con el mismo mapa, BayesOpt y nuestro método de la ronda 1 (+4,6 [1,8; 7,4]).
+- **Parte del salto no es del método**: con el mapa nuevo, el método de la ronda 1 también queda por debajo del mapa solo, y estos
+  objetos son más difíciles para el mapa que los YCB.
+- **No se demuestra qué pieza lo consigue**, ni que la ventaja se mantenga si se cree la mitad del error real.
+- Hubo un defecto de diseño: los objetos compartían los desplazamientos de las sesiones. Se corrigió con un análisis más estricto
+  que solo podía retirar afirmaciones, y retiró tres. Véase [`docs/ronda2/DESVIACIONES.md`](docs/ronda2/DESVIACIONES.md).
+
+### Ronda 1: contra UBO, en 23 objetos YCB
+
 Pérdida media (% del mejor valor) en 23 objetos no vistos, sigma = 10 mm, 30 ensayos, 20 semillas:
 
 | Caso | RE-BO + mapa | UBO | BayesOpt original | Mapa solo, 0 ensayos (†) | Centro del objeto, 0 ensayos (†) |
@@ -33,13 +57,15 @@ Pérdida media (% del mejor valor) en 23 objetos no vistos, sigma = 10 mm, 30 en
   ganancia viene de medir el desplazamiento, no de cambiar la ley de promediado.
 - **Dónde no hay diferencia demostrada:** con 5 mm, y con una sola calibración (*same*). En *jitter*, promediar otra vez, como
   hace UBO, resultó favorable con la misma adquisición.
-- **El límite más importante:** en *fresh*, usar el mapa sin hacer ningún ensayo no se distingue de RE-BO con 10 mm y lo mejora
-  con 15 mm. Solo con 5 mm compensaron los ensayos.
+- **El límite que motivó la ronda 2:** en *fresh*, usar el mapa sin hacer ningún ensayo no se distinguía de RE-BO con 10 mm y lo
+  mejoraba con 15 mm.
 
 ## Qué no demuestra
 
 - Todo es simulación, con agarres planos desde arriba. **No hay robot real.**
-- Muchos objetos se agarran bien por el centro, así que el banco de pruebas es fácil en ese aspecto.
+- Los objetos de entrenamiento y de prueba de la ronda 2 comparten colección y simulador. Con otro simulador, otra pinza o una
+  escena real habría que volver a aprender cómo falla el mapa.
+- Muchos objetos YCB se agarran bien por el centro, así que la ronda 1 era fácil en ese aspecto.
 - UBO no se diseñó para errores compartidos. En su caso original es exacto.
 - Inferir el error de calibración a partir de agarres no es idea nuestra: véase DebrisBench y el resto de antecedentes en
   [`docs/PRIORIDAD.md`](docs/PRIORIDAD.md). No se han consultado MathSciNet ni zbMATH.
@@ -50,7 +76,7 @@ Pérdida media (% del mejor valor) en 23 objetos no vistos, sigma = 10 mm, 30 en
 [`tools/quality_gate.py`](tools/quality_gate.py) se ejecuta con un *hook* de Claude Code al final de cada turno
 ([`.claude/settings.json`](.claude/settings.json)) y bloquea si el paper dice algo que los datos no sostienen: una
 superioridad sin respaldo, un resultado negativo omitido, un número editado a mano, una referencia sin identificador, o
-código cambiado después de congelar el protocolo. **No garantiza un Q1**: eso lo deciden editores y revisores. Se revisa o
+código cambiado después de congelar el protocolo. Para llamar «superior» a algo exige los dos análisis, el congelado y el estricto. **No garantiza un Q1**: eso lo deciden editores y revisores. Se revisa o
 desactiva con `/hooks`.
 
 ## Contenido
@@ -58,9 +84,10 @@ desactiva con `/hooks`.
 | Carpeta | Qué hay |
 |---|---|
 | `axisforge_bo/` | Copia exacta de los módulos usados de AxisForgeBO, con sus huellas |
-| `src/relbo/` | El método, el simulador de agarres y el modelo de affordances |
+| `src/relbo/` | Ronda 1: RE-BO, el simulador de agarres y el modelo de affordances |
+| `src/relbo2/` | Ronda 2: OF-BO y el modelo del error de los mapas |
 | `experiments/`, `results/` | Estudios, análisis y todos los datos por semilla |
-| `docs/` | [Protocolo congelado](docs/PROTOCOLO.md), [desviaciones](docs/DESVIACIONES.md), [reproducción](docs/REPRODUCIR.md), prioridad, datos de desarrollo y variantes descartadas |
+| `docs/` | Protocolos congelados ([1](docs/PROTOCOLO.md), [2](docs/ronda2/PROTOCOLO.md)), desviaciones ([1](docs/DESVIACIONES.md), [2](docs/ronda2/DESVIACIONES.md)), [reproducción](docs/REPRODUCIR.md), prioridad, datos de desarrollo y variantes descartadas |
 | `tests/` | Teoría comprobada numéricamente, motor y trampas que la puerta debe detectar |
 
 Licencia: Apache-2.0 para AxisForgeBO (`axisforge_bo/LICENSE`). BayesOpt es AGPL-3.0 y **no** se incluye: se compila aparte.

@@ -27,6 +27,16 @@ def write(root, path, text):
     (root / path).write_text(text)
 
 
+def results(root, folder, rows, shift=lambda seed: 0.0, name="raw/a.jsonl", seeds=range(3)):
+    """objects.csv, and per-seed data with those means. `shift` is added to the rival in one seed of ALL objects (mean zero)."""
+    write(root, f"{folder}/objects.csv", "\n".join(["study,scenario,method,object,regret", *rows]) + "\n")
+    cells = {}
+    for st, sc, m, o, v in (r.split(",") for r in rows):
+        for k in seeds:
+            cells.setdefault((st, o, sc, 0.01, k), {})[m] = {"30": float(v) + (shift(k) if m == BAD else 0.0)}
+    write(root, f"{folder}/{name}", "".join(json.dumps({"cell": c, "regret": r}) + "\n" for c, r in cells.items()))
+
+
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
     """A minimal honest paper: 'win' is a real effect on 20 objects, 'tie' is noise around zero."""
@@ -36,12 +46,12 @@ def repo(tmp_path, monkeypatch):
     lock = {"sha256": {"src/code.py": hashlib.sha256(b"x = 1\n").hexdigest()}}
     write(tmp_path, "docs/protocol.lock.json", json.dumps(lock))
     git(tmp_path, "add", "-A"), git(tmp_path, "commit", "-qm", "protocol")
-    rows = ["study,scenario,method,object,regret"]
+    rows = []
     for i in range(20):
         noise = 0.01 * (-1) ** i
         rows += [f"main,win,{GOOD},o{i},{0.05 + noise}", f"main,win,{BAD},o{i},{0.15 + noise / 2}",
                  f"main,tie,{GOOD},o{i},{0.10 + 5 * noise}", f"main,tie,{BAD},o{i},0.10"]
-    write(tmp_path, "results/confirm/objects.csv", "\n".join(rows) + "\n")
+    results(tmp_path, "results/confirm", rows)
     c = [{"id": k, "study": "main", "scenario": k, "method": GOOD, "rival": BAD, "family": "primary", "verdict": v}
          for k, v in (("win", "superior"), ("tie", "inconclusive"))]
     write(tmp_path, "docs/claims.json", json.dumps({"claims": c}))
@@ -99,11 +109,11 @@ def test_aggregation_rejects_incomplete_cells(tmp_path):
     def row(o, s):
         return json.dumps({"cell": ["main", o, "fresh", 0.01, s], "regret": {"UBO": {"30": 0.1 * (s + 1)}}})
     write(tmp_path, "raw/a.0.jsonl", "\n".join([row("x", 0), row("x", 1), row("y", 0), row("y", 1)]))
-    gate.stats.aggregate(tmp_path / "raw", tmp_path / "o.csv")
+    gate.crossed.stats.aggregate(tmp_path / "raw", tmp_path / "o.csv")
     assert (tmp_path / "o.csv").read_text().splitlines()[1] == "main,fresh,UBO,x,0.150000"
     write(tmp_path, "raw/a.0.jsonl", "\n".join([row("x", 0), row("x", 1), row("y", 0)]))
     with pytest.raises(ValueError, match="incomplete"):
-        gate.stats.aggregate(tmp_path / "raw", tmp_path / "o.csv")
+        gate.crossed.stats.aggregate(tmp_path / "raw", tmp_path / "o.csv")
 
 
 def test_false_positive_rate_of_the_verdict():
@@ -112,7 +122,7 @@ def test_false_positive_rate_of_the_verdict():
     r, k = random.Random(1), 0
     for t in range(200):
         rows = [dict(study="s", scenario="c", method=m, object=str(o), regret=r.expovariate(10)) for o in range(23) for m in "ab"]
-        k += gate.stats.effect(rows, dict(id="t", study="s", scenario="c", method="a", rival="b"), boot=400)[3] < 0.05
+        k += gate.crossed.stats.effect(rows, dict(id="t", study="s", scenario="c", method="a", rival="b"), boot=400)[3] < 0.05
     assert k <= 19                                                 # 5 % nominal for the one-sided p-value alone: P(X > 19) < 0.01
 
 
@@ -135,19 +145,19 @@ def test_hook_blocks_once_per_turn(repo, monkeypatch, capsys, payload, blocks):
     assert ("decision" in json.loads(capsys.readouterr().out)) is blocks
 
 
-def second_round(repo, ident="next", effect=0.1):
+def second_round(repo, ident="next", effect=0.1, shift=lambda seed: 0.0):
     """A second round, frozen and then run, in the same repository."""
     write(repo, "src/two.py", "y = 2\n")
     write(repo, "docs/ronda2/protocol.lock.json", json.dumps({"sha256": {"src/two.py": hashlib.sha256(b"y = 2\n").hexdigest()}}))
-    git(repo, "add", "-A"), git(repo, "commit", "-qm", "protocol 2")
-    rows = ["study,scenario,method,object,regret"]
+    git(repo, "add", "-A"), git(repo, "commit", "--allow-empty", "-qm", "protocol 2")
+    rows = []
     for i in range(20):
         rows += [f"two,win,{GOOD},p{i},{0.05 + 0.01 * (-1) ** i}", f"two,win,{BAD},p{i},{0.05 + effect}"]
-    write(repo, "results/round2/objects.csv", "\n".join(rows) + "\n")
+    results(repo, "results/round2", rows, shift)
     c = {"id": ident, "study": "two", "scenario": "win", "method": GOOD, "rival": BAD, "family": "primary"}
     write(repo, "docs/ronda2/claims.frozen.json", json.dumps({"claims": [c]}))
     write(repo, "docs/ronda2/claims.json", json.dumps({"claims": [{**c, "verdict": "superior"}]}))
-    git(repo, "add", "-A"), git(repo, "commit", "-qm", "results 2")
+    git(repo, "add", "-A"), git(repo, "commit", "--allow-empty", "-qm", "results 2")
 
 
 def test_a_second_round_is_checked_too(repo):
@@ -179,3 +189,40 @@ def test_the_reference_without_trials_is_checked_on_the_second_round(repo):
         rows = [f"two,fresh,{m},o{i},{v}" for i in range(3) for m, v in (("OF-BO", ours), ("map", 0.3), ("network", 0.35), ("centre", 0.5))]
         write(repo, "results/round2/objects.csv", "\n".join(["study,scenario,method,object,regret", *rows]) + "\n")
         assert item() is ok
+
+
+def test_an_effect_that_depends_on_the_shared_sessions_is_not_a_claim(repo):
+    """Same table by object, but the effect changes sign with the session, which all objects share."""
+    second_round(repo)
+    assert gate.claims()[0] == gate.PASS
+    second_round(repo, shift=lambda k: 0.4 * (k - 1))
+    status, message = gate.claims()
+    assert status == gate.FAIL and "'inconclusive'" in message
+
+
+def test_the_check_with_own_offsets_can_only_withdraw(repo):
+    second_round(repo)
+    keep = (repo / "results/round2/objects.csv").read_text()
+    for effect, status in ((0.10, gate.PASS), (-0.02, gate.FAIL)):
+        rows = [f"two,win,{m},p{i},{v}" for i in range(20) for m, v in ((GOOD, 0.05 + 0.01 * (-1) ** i), (BAD, 0.05 + effect))]
+        results(repo, "results/round2", rows, name="independent/two.jsonl")
+        write(repo, "results/round2/objects.csv", keep)
+        assert gate.claims()[0] == status
+    second_round(repo, shift=lambda k: 0.4 * (k - 1))                # and a favourable check does not rescue a claim
+    results(repo, "results/round2", [f"two,win,{m},p{i},{v + i / 1e4}" for i in range(20) for m, v in ((GOOD, 0.0), (BAD, 0.5))], name="independent/two.jsonl")
+    write(repo, "results/round2/objects.csv", keep)
+    assert gate.claims()[0] == gate.FAIL
+
+
+def test_the_table_must_be_the_mean_of_the_raw_data(repo):
+    edit(repo, "results/confirm/objects.csv", "0.06", "0.01")
+    assert gate.judge(gate.claims)[0] == gate.FAIL
+
+
+def test_students_t_without_scipy():
+    scipy_stats = pytest.importorskip("scipy.stats")
+    import crossed
+    for df in (1.0, 2.5, 4.3, 19.0, 107.6, 2000.0):
+        for t in (-3.0, 0.0, 0.4, 1.7, 2.8, 6.0, 12.0):
+            assert crossed.student_sf(t, df) == pytest.approx(scipy_stats.t.sf(t, df), rel=1e-8, abs=1e-15)
+        assert crossed.student_quantile(0.975, df) == pytest.approx(scipy_stats.t.ppf(0.975, df), rel=1e-8)

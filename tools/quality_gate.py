@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import stats  # noqa: E402
+import crossed  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PASS, FAIL, PEND = "PASS", "FAIL", "PENDING"
@@ -106,10 +106,10 @@ def _verdicts(r):
     spec, frozen = json.loads(spec)["claims"], json.loads(frozen)["claims"]
     if [{k: v for k, v in c.items() if k != "verdict"} for c in spec] != frozen:
         return FAIL, f"{r['claims']} does not list exactly the hypotheses frozen in {r['frozen']}"
-    res = stats.judge(rows, spec)
-    bad = [f"{c['id']}: written '{c.get('verdict')}', data say '{res[c['id']][5]}' ({100*res[c['id']][0]:+.1f} "
-           f"[{100*res[c['id']][1]:+.1f}, {100*res[c['id']][2]:+.1f}] points)" for c in spec if c.get("verdict") != res[c["id"]][5]]
-    return FAIL if bad else PASS, "; ".join(bad or (f"{i}={x[5]}" for i, x in res.items()))
+    res = {i: (v, x) for i, (v, _, x, _) in crossed.verdicts(ROOT / r["results"], spec).items()}      # frozen analysis AND the stricter one
+    bad = [f"{i}: written '{c.get('verdict')}', data say '{v}' ({100*x[0]:+.1f} [{100*x[1]:+.1f}, {100*x[2]:+.1f}] points)"
+           for c in spec for i in [c["id"]] for v, x in [res[i]] if c.get("verdict") != v]
+    return FAIL if bad else PASS, "; ".join(bad or (f"{i}={v}" for i, (v, _) in res.items()))
 
 
 def claims():
