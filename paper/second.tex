@@ -1,0 +1,26 @@
+\section{Second round: a learner that knows how maps fail}
+\label{sec:second}
+The exploratory comparison of Section~\ref{sec:notrials} left a debt: a learner that has the map should not end below the map. Proposition~\ref{th:hurt} says what was missing, a correct law for the errors of the map. We built a new method around that law, froze it, and tested it on objects that had not been used for anything, with the map alone as the main rival.
+
+\subsection{Object-frame Bayesian optimisation (OF-BO)}
+\label{sec:ofbo}
+\textbf{Model.} The reward is modelled where it does not move, in the frame of the object:
+\begin{equation}
+ f(z)=m_e(z)+\sqrt{\lambda}\,s_e(z)\,u(z),\qquad u\sim\mathcal{GP}\bigl(0,(1-\nu)k_\ell+\nu\,\mathbf 1_{z=z'}\bigr), \label{eq:ofbo}
+\end{equation}
+with $k_\ell$ a Mat\'ern-5/2 correlation. The map $m_e$ and its expected error $s_e$ are functions of the place, so the learner can be sure of the map in one region and doubt it in another. There are two experts. Expert $e=0$ combines the networks of Section~\ref{sec:setup} with the measured shape around each point; $e=1$ sees only the shape, and is the explanation left when the networks are wrong about an object.
+
+\textbf{Learning how maps fail.} Everything in \eqref{eq:ofbo} is learned from training objects whose maps were predicted by networks that never saw them. Boosted trees regress the reward to give $m_e$, and then the squared error of $m_e$, on objects left out of the first regression, to give $s_e^2$. The weights of a grid over $(e,\lambda,\ell,\nu)$ maximise the evidence of simulated sessions. This is empirical Bayes, as in pre-trained Gaussian processes \cite{wang2024pretrained}. The learned prior gives a probability of \NTDoubt\% to the expert that ignores the networks.
+
+\textbf{Offset.} For each hypothesis $b$ on a $3$\,mm lattice and each cell of the grid, the posterior is that of \eqref{eq:posterior}, and the value of a command is \eqref{eq:mixture}. In \emph{jitter} there is no offset, and the learner works on the averaged surface, with the exact first two moments of \eqref{eq:ofbo}.
+
+\textbf{Credibility.} The model is still an approximation, because errors of a map are rarely Gaussian. Two numbers protect the learner from believing it too much: a least error for $s_e$ and the exponent $\alpha$ of the power posterior. Both maximise the probability that the learner gives to the true offset of simulated sessions on training objects. The choice was \NTFloor{} and $\alpha=\NTTemper$; the trials then add \NTInfoTempered{} nats about the offset on average, against \NTInfoUntempered{} with $\alpha=1$. No regret enters this step.
+
+\textbf{Decisions.} Trials are chosen by the knowledge gradient over $12$ joint hypotheses. There are no random initial trials: the first decision of OF-BO, before any trial, is that of the map alone. The comparison between both is therefore exactly the value of the trials.
+
+\subsection{New objects, new protocol}
+\textbf{Objects.} From the $1030$ models of Google Scanned Objects \cite{downs2022google} we kept those that fit the gripper by their dimensions and removed near duplicates. A random draw gave \NTTrainTotal{} objects for training, \NTDevTotal{} for development and \NTConfirmTotal{} for confirmation, of which \NTObjects{} pass the same usability rule as before. The YCB objects of the first round, already spent, were used only for training. Simulator, gripper, reward and statistical tests did not change.
+
+\textbf{References.} \emph{Map alone} is the command that maximises the average of the prior mean of OF-BO over $\Sigma$: the same knowledge, no trials. It was the strongest of the three references in development, and stronger than the one of Section~\ref{sec:notrials}, which used the networks only and is kept as \emph{network alone}. UBO and RE-BO also received this improved map as prior mean.
+
+\textbf{Freezing.} The protocol, the code, the trained models and $17$ hypotheses were committed before any map or any optimiser had been run on the confirmation objects. No study was analysed until all had finished.
