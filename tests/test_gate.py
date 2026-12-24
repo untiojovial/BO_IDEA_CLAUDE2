@@ -170,3 +170,12 @@ def test_the_rounds_cannot_share_identifiers(repo):
 def test_results_of_a_second_round_without_protocol(repo):
     write(repo, "results/round2/objects.csv", "study,scenario,method,object,regret\n")
     assert gate.protocol()[0] == gate.FAIL
+
+
+def test_the_reference_without_trials_is_checked_on_the_second_round(repo):
+    item = lambda: next(ok for name, ok in gate.readiness() if "without trials" in name)
+    assert not item()
+    for ours, ok in ((0.1, True), (0.4, False)):
+        rows = [f"two,fresh,{m},o{i},{v}" for i in range(3) for m, v in (("OF-BO", ours), ("map", 0.3), ("network", 0.35), ("centre", 0.5))]
+        write(repo, "results/round2/objects.csv", "\n".join(["study,scenario,method,object,regret", *rows]) + "\n")
+        assert item() is ok

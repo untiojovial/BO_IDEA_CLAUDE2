@@ -40,3 +40,32 @@ figuras y `paper/numbers.tex`. El paper se compila con `latexmk -pdf paper.tex` 
 
 `experiments/map_alone.py` calcula los controles sin ensayos (mapa solo y centro del objeto) y el suelo sin registro. Son
 exploratorios, no estaban en el protocolo, y `experiments/analyse.py` ya los incluye en el paper.
+
+## Ronda 2: objetos nuevos y OF-BO
+
+Las tablas simuladas, los modelos y los mapas están en `data/round2/`. Con ellos basta para repetir la confirmación
+(alrededor de hora y media con 4 núcleos):
+
+```bash
+export RELBO_PYTHON=.venv/bin/python BAYESOPT_LIB=...
+$RELBO_PYTHON experiments/round2/build_maps.py predict data/round2/models confirm
+for s in two rivals sigma ablation believed; do bash experiments/round2/run_confirm.sh $s; done
+$RELBO_PYTHON experiments/round2/analyse.py             # tablas, figuras y paper/numbers_two.tex
+```
+
+Para empezar desde cero hacen falta los modelos *Google Scanned Objects* (Downs et al., 2022; licencia CC-BY 4.0) en la
+versión para MuJoCo de `github.com/kevinzakka/mujoco_scanned_objects` (3 GB, **no** incluida):
+
+```bash
+git clone https://github.com/kevinzakka/mujoco_scanned_objects GSO && git -C GSO checkout 6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c
+P=.venv/bin/python; E=experiments/round2
+for k in 0 1 2 3; do $P $E/catalogue.py GSO TRABAJO/geom $k 4 & done; wait
+$P $E/split.py TRABAJO/geom data/round2/split.json 85 35 115
+for r in dev train confirm; do
+  for k in 0 1 2 3; do $P $E/build_banks.py data/round2/split.json $r TRABAJO/geom data/round2/banks $k 4 & done; wait
+done                                                    # alrededor de una hora
+bash experiments/round2/train.sh .venv/bin/python TRABAJO      # redes, error del mapa, calibración (unos 25 minutos)
+```
+
+`train.sh` vuelve a escribir `data/round2/prior.json`, que está fijado por el protocolo: si algo cambia, la puerta de calidad
+avisa.
