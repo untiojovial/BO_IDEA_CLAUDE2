@@ -36,9 +36,11 @@ Protocolo nuevo, congelado antes de tocar los objetos (*Google Scanned Objects*)
 - **También pierde menos** que UBO, UBO con el mismo mapa, BayesOpt y nuestro método de la ronda 1 (+4,6 [1,8; 7,4]).
 - **Parte del salto no es del método**: con el mapa nuevo, el método de la ronda 1 también queda por debajo del mapa solo, y estos
   objetos son más difíciles para el mapa que los YCB.
-- **No se demuestra qué pieza lo consigue**, ni que la ventaja se mantenga si se cree la mitad del error real.
+- **No se demuestra qué pieza lo consigue**, ni que la ventaja se mantenga si se cree la mitad del error real. Los indicios son
+  favorables, pero no pasan el análisis estricto.
 - Hubo un defecto de diseño: los objetos compartían los desplazamientos de las sesiones. Se corrigió con un análisis más estricto
-  que solo podía retirar afirmaciones, y retiró tres. Véase [`docs/ronda2/DESVIACIONES.md`](docs/ronda2/DESVIACIONES.md).
+  que solo podía retirar afirmaciones, y retiró tres. Una comprobación con 520 desplazamientos distintos no retiró ninguna más: la
+  ventaja en *fresh* fue de +12,7 [8,4; 17,3]. Véase [`docs/ronda2/DESVIACIONES.md`](docs/ronda2/DESVIACIONES.md).
 
 ### Ronda 1: contra UBO, en 23 objetos YCB
 

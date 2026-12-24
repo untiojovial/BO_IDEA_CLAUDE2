@@ -32,3 +32,21 @@ cada objeto: 520 desplazamientos en lugar de 5. El protocolo decía que no se a�
 - Una afirmación «superior» se retira si su intervalo en esta comprobación no queda por encima de cero.
 - Ninguna afirmación se recupera ni se añade por esta comprobación, salga como salga. K1, K3 y W1 seguirán como no concluyentes,
   y sus valores nuevos se darán como exploratorios.
+
+**Resultado** (24 de diciembre de 2026, 11:55 UTC; 2.600 ejecuciones, 520 desplazamientos). **No se retira ninguna afirmación.**
+Puntos a favor de OF-BO, con intervalo del 95 % sobre objetos:
+
+| Id | Rival | Estudio congelado, análisis estricto | Desplazamientos propios | Veredicto en el paper |
+|---|---|---|---|---|
+| O1 | Mapa solo, *fresh* | +12,0 [+7,3; +16,6] | +12,7 [+8,4; +17,3] | superior |
+| O4 | Mapa solo, *same* | +37,0 [+23,3; +50,8] | +33,5 [+28,4; +38,9] | superior |
+| V1 | UBO | +25,9 [+7,9; +43,8] | +21,0 [+17,8; +24,5] | superior |
+| V2 | UBO + mapa | +21,5 [+5,5; +37,4] | +18,1 [+15,2; +21,1] | superior |
+| V3 | RE-BO + mapa (ronda 1) | +4,6 [+1,8; +7,4] | +5,1 [+3,1; +7,3] | superior |
+| V4 | BayesOpt | +29,3 [+17,1; +41,4] | +28,9 [+25,2; +32,9] | superior |
+| W2 | Mapa solo, creyendo 2σ | +6,9 [+3,1; +10,7] | +6,8 [+3,7; +10,4] | superior |
+| K1 | Sin registro | +15,1 [+1,6; +28,6], p = 0,053 | +11,5 [+9,1; +14,1] | no concluyente |
+| K3 | Mismo error en todas partes | +2,1 [+0,0; +4,1], p = 0,053 | +2,0 [+1,0; +3,1] | no concluyente |
+| W1 | Mapa solo, creyendo σ/2 | +5,5 [−2,8; +13,9] | +7,9 [+3,4; +12,9] | no concluyente |
+
+K1, K3 y W1 salen favorables aquí, pero la regla impide recuperarlas. Confirmarlas exigiría objetos nuevos y otro protocolo.
