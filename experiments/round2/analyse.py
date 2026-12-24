@@ -110,6 +110,22 @@ def promises(files):
         num(f"Moved{camel(sc)}", f"{100*moved.mean():.0f}"), num(f"Inside{camel(sc)}", f"{100*inside.mean():.0f}")
 
 
+def novelty(objects, train, n=61):
+    """Distance from each object to the most similar training object: relative L1 difference of the simulated score surfaces, best of
+    the four symmetric orientations. Descriptive; not used by any method."""
+    def surface(name):
+        F = np.load(next(p for p in (DATA / f"banks/{name}.npz", ROOT / f"data/banks/{name}.npz") if p.exists()))["F"]
+        (a, b), (r, s) = (q // 2 for q in F.shape), (min(n, q // 2) for q in F.shape)
+        out = np.zeros((2 * n + 1, 2 * n + 1))
+        out[n - r:n + r + 1, n - s:n + s + 1] = F[a - r:a + r + 1, b - s:b + s + 1]
+        return out
+    T, out = [surface(t) for t in train], {}
+    for o in objects:
+        F = surface(o)
+        out[o] = min(min(np.abs(F - H).sum() for H in (G, G[::-1], G[:, ::-1], G[::-1, ::-1])) / max(F.sum(), G.sum()) for G in T)
+    return out
+
+
 def cell(v, bold=False):
     m, lo, hi = ci(v)
     return (rf"\textbf{{{m:.1f}}}" if bold else f"{m:.1f}") + rf" {{\scriptsize[{lo:.1f}, {hi:.1f}]}}"
@@ -172,6 +188,10 @@ def main():
     for name, keep in (("Good", [o for o in objects if start[o] < 0.05]), ("Bad", [o for o in objects if start[o] >= 0.05])):
         m, lo, hi = ci([start[o] - end[o] for o in keep])
         num(f"{name}Map", str(len(keep))), num(f"{name}MapEff", f"{m:+.1f}"), num(f"{name}MapCI", f"[{lo:+.1f}, {hi:+.1f}]")
+    far = novelty(objects, spec["train"])
+    keep = [o for o in objects if far[o] >= np.median(list(far.values()))]
+    m, lo, hi = ci([start[o] - end[o] for o in keep])
+    num("Far", str(len(keep))), num("FarEff", f"{m:+.1f}"), num("FarCI", f"[{lo:+.1f}, {hi:+.1f}]")
     m, lo, hi = ci(paired(R["rivals", "fresh", 10, "map", 30], R["rivals", "fresh", 10, "REBO+map", 30]))
     num("OldEff", f"{m:+.1f}"), num("OldCI", f"[{lo:+.1f}, {hi:+.1f}]")
     own = crossed.cells((RES / "independent").glob("*.jsonl"))         # one offset per session
