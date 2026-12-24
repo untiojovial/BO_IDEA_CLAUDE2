@@ -71,6 +71,13 @@ Pérdida media (% del mejor valor) en 23 objetos no vistos, sigma = 10 mm, 30 en
   [`docs/PRIORIDAD.md`](docs/PRIORIDAD.md). No se han consultado MathSciNet ni zbMATH.
 - Nadie ajeno ha revisado el trabajo.
 
+## Antes de enviarlo a una revista
+
+- **Validarlo en un robot real**, aunque sea con pocos objetos. Es lo primero que pedirá un revisor.
+- **Que lo lea alguien ajeno** que conozca la optimización bayesiana de agarres.
+- **Leer TAZ-TFM-2025-047** (Universidad de Zaragoza), que no se pudo consultar, y buscar en MathSciNet y zbMATH.
+- **Declarar el uso de IA** según las normas de la revista: el código, los experimentos y el texto se han hecho con Claude Code.
+
 ## La puerta de calidad
 
 [`tools/quality_gate.py`](tools/quality_gate.py) se ejecuta con un *hook* de Claude Code al final de cada turno

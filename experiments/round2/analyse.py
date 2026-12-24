@@ -197,7 +197,7 @@ def main():
     own = crossed.cells((RES / "independent").glob("*.jsonl"))         # one offset per session
     for (st, sc, m), q in own.items():
         num(f"OwnR{camel(st)}{camel(sc)}{camel(m)}", f"{100*np.mean(list(q.values())):.1f}")
-    if own:
+    if own["rivals", "fresh", "OF-BO"]:                                 # an unfinished check leaves the macro undefined, and the gate fails
         num("OwnSessions", str(len(own["rivals", "fresh", "OF-BO"])))
     corr = []
     for o in objects:

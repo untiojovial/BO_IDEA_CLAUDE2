@@ -1,6 +1,6 @@
 \section{Second round: a learner that knows how maps fail}
 \label{sec:second}
-The exploratory comparison of Section~\ref{sec:notrials} left a debt: a learner that has the map should not end below the map. Proposition~\ref{th:hurt} says what was missing, a correct law for the errors of the map. We built a new method around that law, froze it, and tested it on objects that had not been used for anything, with the map alone as the main rival.
+The exploratory comparison of Section~\ref{sec:notrials} left a debt: a learner that has the map should not end below the map. Proposition~\ref{th:hurt} points to what could be missing, a correct law for the errors of the map. We built a new method around that law, froze it, and tested it on objects that had not been used for anything, with the map alone as the main rival.
 
 \subsection{Object-frame Bayesian optimisation (OF-BO)}
 \label{sec:ofbo}
@@ -48,6 +48,6 @@ The most demanding rival was our own method of the first round. With the improve
 \subsection{Pieces and wrong assumptions}
 None of the three ablations supports a claim under the stricter analysis. Removing the inference of the offset cost \NTEffKOne{} points, with an interval of \NTCIKOne{} and a corrected $p$ above $0.05$;\negative{K1} the size of this effect depends on the five offsets. In the sessions with their own offset it was \NTOwnEffKOne, \NTOwnCIKOne, in line with Proposition~\ref{th:floor}, but this check cannot turn it into a confirmed result. Letting the learner doubt the network made no measurable difference (\NTEffKTwo, \NTCIKTwo),\negative{K2} and neither did, under the stricter analysis, knowing \emph{where} the map errs (\NTEffKThree, \NTCIKThree; \NTOwnEffKThree, \NTOwnCIKThree{} in the check).\negative{K3} We can say that the whole method works better than the map, but not which of its parts deserves the credit.\claim{O1}
 
-If the learner believes twice the true $\sigma$, it still loses less than the map (\NTEffWTwo, \NTCIWTwo).\claim{W2} If it believes half of it, the advantage is not established (\NTEffWOne, \NTCIWOne; \NTOwnEffWOne, \NTOwnCIWOne{} in the check).\negative{W1} When in doubt, it is safer to overstate the error.
+If the learner believes twice the true $\sigma$, it still loses less than the map (\NTEffWTwo, \NTCIWTwo).\claim{W2} If it believes half of it, the advantage is not established (\NTEffWOne, \NTCIWOne; \NTOwnEffWOne, \NTOwnCIWOne{} in the check).\negative{W1} In these data overstating the error was the milder mistake, although the two were not compared in a registered test.
 
 \begin{table*}[t]\centering\scriptsize\caption{The $17$ hypotheses of the second round. ``Frozen'': interval of the registered analysis, over objects. ``Objects and sessions'': stricter interval and Holm-corrected $p$ (Section~\ref{sec:defect}). ``Own offsets'': check with a different offset in every session, frozen statistics. \nonclaim A verdict is ``superior'' only if no column contradicts it.}\label{tab:claimstwo}\input{tab_claims_two}\end{table*}

@@ -11,3 +11,4 @@ data/cache/
 *.out
 .pytest_cache/
 *.egg-info/
+results/round2/independent/parts/
