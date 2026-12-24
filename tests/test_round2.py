@@ -145,3 +145,23 @@ def test_the_error_model_measures_errors_on_objects_it_did_not_see():
     objects = [(r.normal(size=(600, 3)), r.normal(size=1).repeat(600) * 0.3 + 0.5) for _ in range(12)]       # nothing to learn: spread 0.3
     _, err = fit_error_model(objects, per_object=600)
     assert 0.03 < np.median(err.predict(objects[0][0])) < 0.3
+
+
+@pytest.mark.parametrize("scenario", ["fresh", "same", "jitter", "rehearsal"])
+def test_the_pooled_moments_agree_with_the_value_and_shrink_with_data(scenario):
+    L, X, *_ = problem(scenario, Config(keep=10 ** 6, j_dec=4000))
+    axes = (np.arange(-20, 21) * H, np.arange(-18, 19) * H)
+    if scenario in ("fresh", "rehearsal"):
+        P = problem(scenario)
+        L.field = AveragedField(axes, X, P[3].reshape(2, 41, 37), P[4].reshape(2, 41, 37), SIGMA, Prior(HYPER))
+    L.fit()
+    top = np.arange(len(X))
+    w, M, C = L.moments(top)
+    assert np.abs(w @ M - L.value()).max() < 0.01
+    assert all(np.linalg.eigvalsh(c).min() > -2e-3 for c in C)                             # single precision
+    before = np.einsum("j,jii->", w, C)
+    for i in range(0, len(X), 4):
+        L.tell(i, 0.3)
+    L.fit()
+    w, M, C = L.moments(top)
+    assert np.einsum("j,jii->", w, C) < before

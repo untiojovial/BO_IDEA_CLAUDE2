@@ -1,7 +1,7 @@
 """Round 2: one shard of a study; one JSON line per (study, object, scenario, sigma, seed). Finished cells are skipped.
 
 study.py OUT SHARD N_SHARDS --study S --role dev|confirm --scenarios fresh,same --sigmas 0.01 --seeds 0:10 --methods map,centre,OF-BO,UBO
-         [--bayesopt] [--assume-sigma FACTOR]
+         [--bayesopt] [--assume-sigma FACTOR] [--promise] [--maps DIR]     (role train: DIR holds the out-of-fold maps)
 """
 import argparse
 import itertools
@@ -62,9 +62,9 @@ if __name__ == "__main__":
     for a in ("study", "role", "scenarios", "sigmas", "seeds", "methods"):
         p.add_argument("--" + a, required=True)
     p.add_argument("--budget", type=int, default=30), p.add_argument("--bayesopt", action="store_true")
-    p.add_argument("--assume-sigma", type=float, default=1.0)
+    p.add_argument("--assume-sigma", type=float, default=1.0), p.add_argument("--promise", action="store_true"), p.add_argument("--maps", type=Path, default=DATA / "maps")
     a = p.parse_args()
-    names = [n for n in json.loads((DATA / "split.json").read_text())[a.role] if (DATA / f"maps/{n}.npz").exists()]
+    names = [n for n in json.loads((DATA / "split.json").read_text())[a.role] if (a.maps / f"{n}.npz").exists()]
     lo, hi = map(int, a.seeds.split(":"))
     cells = [c for i, c in enumerate(itertools.product(names, map(float, a.sigmas.split(",")), a.scenarios.split(","), range(lo, hi)))]
     cells = [c for i, c in enumerate(cells) if names.index(c[0]) % a.n == a.shard]                      # one object, one process (caches)
@@ -78,11 +78,11 @@ if __name__ == "__main__":
                 continue
             if last != name:
                 _GRIDS.clear()                                          # kernel tables of the previous object
-                b, z, last = Bank(DATA / f"banks/{name}.npz"), np.load(DATA / f"maps/{name}.npz"), name
+                b, z, last = Bank(DATA / f"banks/{name}.npz"), np.load(a.maps / f"{name}.npz"), name
                 m, s, raw = (z[q].astype(float) for q in ("mean", "error", "raw"))
                 s, pooled = np.sqrt(s ** 2 + SPEC["floor"] ** 2), np.tensordot(WEIGHT, m, 1)
                 var = {}
-            scen, r = float(sc) if sc.replace(".", "").isdigit() else sc, {}
+            promised, scen, r = None, float(sc) if sc.replace(".", "").isdigit() else sc, {}
             sm = gaussian_filter(pooled, sigma / b.step, mode="constant")
             for q in a.methods.split(","):
                 if q in ("map", "network", "centre"):
@@ -93,8 +93,10 @@ if __name__ == "__main__":
                                 smoothed_prior=lambda x: b.interp(sm, x), map_sd=0.25)
                 else:
                     mm, e, pr, cfg = var.setdefault(q, variant(q, m, s))
-                    r[q] = run2(b, mm, e, scen, sigma, seed, pr, cfg, budget=a.budget, believed=a.assume_sigma * sigma)
-            row = {"cell": [a.study, name, sc, sigma, seed], "regret": r}
+                    trace = [] if q == "OF-BO" and a.promise else None
+                    r[q] = run2(b, mm, e, scen, sigma, seed, pr, cfg, budget=a.budget, believed=a.assume_sigma * sigma, trace=trace)
+                    promised = trace or promised
+            row = {"cell": [a.study, name, sc, sigma, seed], "regret": r, **({"promise": promised} if promised else {})}
             if a.bayesopt:
                 from bayesopt_bridge import optimise
                 ep = Episode(b, scen, sigma, seed)

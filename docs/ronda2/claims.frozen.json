@@ -1,0 +1,140 @@
+{
+ "claims": [
+  {
+   "id": "O1",
+   "study": "two",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "beyond-map"
+  },
+  {
+   "id": "O2",
+   "study": "two",
+   "scenario": "jitter",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "beyond-map"
+  },
+  {
+   "id": "O3",
+   "study": "two",
+   "scenario": "rehearsal",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "beyond-map"
+  },
+  {
+   "id": "O4",
+   "study": "two",
+   "scenario": "same",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "beyond-map"
+  },
+  {
+   "id": "O5",
+   "study": "two",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "network",
+   "family": "references"
+  },
+  {
+   "id": "O6",
+   "study": "two",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "centre",
+   "family": "references"
+  },
+  {
+   "id": "Q1",
+   "study": "sigma-5mm",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "size-of-the-error"
+  },
+  {
+   "id": "Q2",
+   "study": "sigma-15mm",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "size-of-the-error"
+  },
+  {
+   "id": "V1",
+   "study": "rivals",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "UBO",
+   "family": "rivals"
+  },
+  {
+   "id": "V2",
+   "study": "rivals",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "UBO+map",
+   "family": "rivals"
+  },
+  {
+   "id": "V3",
+   "study": "rivals",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "REBO+map",
+   "family": "rivals"
+  },
+  {
+   "id": "V4",
+   "study": "rivals",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "BayesOpt",
+   "family": "rivals"
+  },
+  {
+   "id": "K1",
+   "study": "ablation",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "OF-BO-noreg",
+   "family": "ablation"
+  },
+  {
+   "id": "K2",
+   "study": "ablation",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "OF-BO-trust",
+   "family": "ablation"
+  },
+  {
+   "id": "K3",
+   "study": "ablation",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "OF-BO-flat",
+   "family": "ablation"
+  },
+  {
+   "id": "W1",
+   "study": "believed-x0.5",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "believed"
+  },
+  {
+   "id": "W2",
+   "study": "believed-x2",
+   "scenario": "fresh",
+   "method": "OF-BO",
+   "rival": "map",
+   "family": "believed"
+  }
+ ]
+}

@@ -33,7 +33,7 @@ class Config:
     keep: int = 300                               # joint hypotheses averaged in the value
     nodes: int = 5
     temper: float = 1.0
-    kappa: float = 0.0                            # pessimism about leaving the decision of the map (0: posterior mean)
+    j_dec: int = 24                               # joint hypotheses in the uncertainty of the promised gain
 
 
 @dataclass
@@ -65,6 +65,15 @@ def gain(wj, T, mu, sd2, C, c):
     return out
 
 
+def promise(learner, i, home):
+    """Mean and standard deviation, for the learner, of what command i gains over command home at deployment. Call it after fit()."""
+    if i == home:
+        return 0.0, 0.0
+    w, M, C = learner.moments(np.array([home, i]))
+    d, v = M[:, 1] - M[:, 0], C[:, 0, 0] + C[:, 1, 1] - 2 * C[:, 0, 1]
+    return float(w @ d), float(np.sqrt(max(w @ (v + d ** 2) - (w @ d) ** 2, 0)))
+
+
 def resample(w, k, rng):
     """Systematic resampling: k draws from w, as distinct indices and their weights."""
     pick = np.minimum(np.searchsorted(np.cumsum(w), (rng.random() + np.arange(k)) / k), len(w) - 1)
@@ -73,7 +82,8 @@ def resample(w, k, rng):
 
 
 class ObjectFrameLearner:
-    def __init__(self, bank_axes, commands, m, s, scenario, sigma, prior, config=Config(), rng=None):
+    def __init__(self, bank_axes, commands, m, s, scenario, sigma, prior, config=Config(), rng=None, field=None):
+        """field: AveragedField with the blur of the deployment, needed by moments() when that blur is not zero."""
         u, v = bank_axes
         self.h = float(u[1] - u[0])
         self.cfg, self.rng = config, rng or np.random.default_rng(0)
@@ -100,6 +110,7 @@ class ObjectFrameLearner:
         self.cells = [c for c, w in prior.hyper if w > 1e-3]
         self.lc0 = np.log([w for _, w in prior.hyper if w > 1e-3])
         self.idx, self.y, self._tab, self._win, self._ops = [], [], {}, {}, {}
+        self.field = field
 
     def _offsets(self, sigma):
         step = max(1, int(np.ceil(2.6 * sigma / self.h / 8.7)))                                  # about 240 hypotheses at most
@@ -215,6 +226,27 @@ class ObjectFrameLearner:
         self.fit()
         return int(np.argmax(self.value()))
 
+    def moments(self, top):
+        """(weights, means, covariances) of the deployment values of some commands under a few joint hypotheses."""
+        J, w = resample(self.w.ravel(), self.cfg.j_dec, np.random.default_rng(len(self.idx)))
+        M, C = [], []
+        for a, j in (np.unravel_index(k, self.w.shape) for k in J):
+            c, d = self.cells[a], self.shift[j]
+            M.append(self._deploy(self.mean_table(a, j), d)[top])
+            if self.field is not None:                                                           # the averages do not depend on the offset
+                G = c[1] * self.field.G[c[0], c[2], c[3]][np.ix_(top, top)]
+            else:
+                P = self.ix[top] + d
+                S = np.sqrt(c[1]) * self._at(self.s[c[0]], P)
+                G = S[:, None] * self.corr(c, P, P) * S
+            if self.idx:
+                L, _, Sx = self.fits[a]
+                X = (self._view(c, j) * Sx[j].astype(np.float32)) * (np.float32(np.sqrt(c[1])) * self.s[c[0]])[..., None]
+                U = solve_triangular(L[j], self._deploy(X, d)[top].T.astype(float), lower=True, check_finite=False)
+                G = G - U.T @ U
+            C.append(G)
+        return w, np.stack(M), np.stack(C)
+
     # ---- knowledge gradient of the best deployment value
     def ask(self):
         self.fit()
@@ -323,6 +355,14 @@ class JitterLearner:
     def recommend(self):
         self.fit()
         return int(np.argmax(self.value()))
+
+    def moments(self, top):
+        C, i = [], np.array(self.idx, int)
+        for c, (L, _) in zip(self.cells, self.fits):
+            G = self.of[c][1]
+            U = solve_triangular(L, G[np.ix_(i, top)], lower=True)
+            C.append(G[np.ix_(top, top)] - U.T @ U)
+        return self.w, np.stack([f[1][top] for f in self.fits]), np.stack(C)
 
     def ask(self):
         self.fit()

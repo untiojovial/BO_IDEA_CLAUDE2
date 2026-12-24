@@ -1,0 +1,249 @@
+{
+ "train": [
+  "004_sugar_box",
+  "005_tomato_soup_can",
+  "006_mustard_bottle",
+  "007_tuna_fish_can",
+  "008_pudding_box",
+  "009_gelatin_box",
+  "010_potted_meat_can",
+  "011_banana",
+  "013_apple",
+  "017_orange",
+  "024_bowl",
+  "025_mug",
+  "026_sponge",
+  "033_spatula",
+  "035_power_drill",
+  "037_scissors",
+  "040_large_marker",
+  "042_adjustable_wrench",
+  "043_phillips_screwdriver",
+  "044_flat_screwdriver",
+  "048_hammer",
+  "050_medium_clamp",
+  "051_large_clamp",
+  "052_extra_large_clamp",
+  "055_baseball",
+  "056_tennis_ball",
+  "061_foam_brick",
+  "065-a_cups",
+  "065-e_cups",
+  "065-j_cups",
+  "077_rubiks_cube",
+  "3D_Dollhouse_Sink",
+  "3D_Dollhouse_Sofa",
+  "Baby_Elements_Stacking_Cups",
+  "Big_O_Sponges_Assorted_Cellulose_12_pack",
+  "Black_Elderberry_Syrup_54_oz_Gaia_Herbs",
+  "Brother_Ink_Cartridge_Magenta_LC75M",
+  "Brother_LC_1053PKS_Ink_Cartridge_CyanMagentaYellow_1pack",
+  "CARSII",
+  "COAST_GUARD_BOAT",
+  "Canon_Ink_Cartridge_Green_6",
+  "Circo_Fish_Toothbrush_Holder_14995988",
+  "CoQ10",
+  "Cole_Hardware_Hammer_Black",
+  "Craftsman_Grip_Screwdriver_Phillips_Cushion",
+  "Crosley_Alarm_Clock_Vintage_Metal",
+  "Dell_Ink_Cartridge_Yellow_31",
+  "Dell_Series_9_Color_Ink_Cartridge_MK993_High_Yield",
+  "Ecoforms_Plant_Container_B4_Har",
+  "Ecoforms_Plant_Container_QP_Harvest",
+  "Ecoforms_Quadra_Saucer_SQ1_Avocado",
+  "Epson_LabelWorks_LC5WBN9_Tape_reel_labels_071_x_295_Roll_Black_on_White",
+  "Fujifilm_instax_SHARE_SP1_10_photos",
+  "Granimals_20_Wooden_ABC_Blocks_Wagon_85VdSftGsLi",
+  "Granimals_20_Wooden_ABC_Blocks_Wagon_g2TinmUGGHI",
+  "HeavyDuty_Flashlight",
+  "Inositol",
+  "JBL_Charge_Speaker_portable_wireless_wired_Green",
+  "JarroDophilusFOS_Value_Size",
+  "Kotobuki_Saucer_Dragon_Fly",
+  "LACING_SHEEP",
+  "LADYBUG_BEAD",
+  "Lego_Friends_Mia",
+  "Marc_Anthony_Strictly_Curls_Curl_Envy_Perfect_Curl_Cream_6_fl_oz_bottle",
+  "Marc_Anthony_True_Professional_Oil_of_Morocco_Argan_Oil_Treatment",
+  "NAPA_VALLEY_NAVAJO_SANDAL",
+  "NESCAFE_NESCAFE_TC_STKS_DECAF_6_CT",
+  "Nescafe_Memento_Latte_Caramel_8_08_oz_23_g_packets_64_oz_184_g",
+  "Nestle_Nesquik_Chocolate_Powder_Flavored_Milk_Additive_109_Oz_Canister",
+  "Nickelodeon_Teenage_Mutant_Ninja_Turtles_Raphael",
+  "Nikon_1_AW1_w11275mm_Lens_Silver",
+  "Nintendo_Mario_Action_Figure",
+  "Office_Depot_Canon_CLI_8Y_Ink_Cartridge_Yellow_0623B002",
+  "Office_Depot_HP_564XL_Remanufactured_Ink_Cartridges_Color_Cyan_Magenta_Yellow_3_count",
+  "Pennington_Electric_Pot_Cabana_4",
+  "Perricone_MD_Cold_Plasma_Body",
+  "Perricone_MD_Face_Finishing_Moisturizer_4_oz",
+  "Perricone_MD_Neuropeptide_Firming_Moisturizer",
+  "Perricone_MD_No_Mascara_Mascara",
+  "Perricone_MD_Nutritive_Cleanser",
+  "Perricone_MD_Vitamin_C_Ester_15",
+  "Phillips_Colon_Health_Probiotic_Capsule",
+  "Playmates_nickelodeon_teenage_mutant_ninja_turtles_shredder",
+  "Razer_Taipan_White_Ambidextrous_Gaming_Mouse",
+  "SCHOOL_BUS",
+  "Sapota_Threshold_4_Ceramic_Round_Planter_Red",
+  "Schleich_S_Bayala_Unicorn_70432",
+  "Sleep_Optimizer",
+  "Star_Wars_Rogue_Squadron_Nintendo_64",
+  "Thomas_Friends_Woodan_Railway_Henry",
+  "Tieks_Ballet_Flats_Electric_Snake",
+  "Travel_Smart_Neck_Rest_Inflatable",
+  "White_Rose_Tieks_Leather_Ballet_Flats_with_Floral_Rosettes",
+  "Wilton_PreCut_Parchment_Sheets_10_x_15_24_sheets",
+  "Womens_Angelfish_Boat_Shoe_in_Linen_Leopard_Sequin_NJDwosWNeZz",
+  "Womens_Bluefish_2Eye_Boat_Shoe_in_Linen_Oat",
+  "Womens_Sequin_Bahama_in_White_Sequin_V9K1hf24Oxe",
+  "Womens_Sparkle_Suede_Angelfish_in_Grey_Sparkle_Suede_Silver",
+  "Xyli_Pure_Xylitol"
+ ],
+ "floor": 0.12,
+ "temper": 0.5,
+ "hyper": [
+  [
+   [
+    0,
+    0.3,
+    0.008,
+    0.02
+   ],
+   0.23661080772980608
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.016,
+    0.02
+   ],
+   0.178766200066275
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.032,
+    0.2
+   ],
+   0.10878109946363855
+  ],
+  [
+   [
+    0,
+    1.0,
+    0.016,
+    0.02
+   ],
+   0.10117434069018039
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.032,
+    0.5
+   ],
+   0.09160302589016692
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.032,
+    0.02
+   ],
+   0.0635555731918713
+  ],
+  [
+   [
+    1,
+    0.3,
+    0.008,
+    0.02
+   ],
+   0.04430913848805455
+  ],
+  [
+   [
+    1,
+    0.3,
+    0.032,
+    0.2
+   ],
+   0.04271893907085817
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.016,
+    0.2
+   ],
+   0.04165550803408407
+  ],
+  [
+   [
+    0,
+    0.3,
+    0.016,
+    0.5
+   ],
+   0.03426667234855398
+  ],
+  [
+   [
+    1,
+    0.3,
+    0.016,
+    0.2
+   ],
+   0.030940600903171495
+  ],
+  [
+   [
+    0,
+    1.0,
+    0.032,
+    0.2
+   ],
+   0.02561809412333949
+  ]
+ ],
+ "information_nats": {
+  "0.04": {
+   "1.0": 0.75,
+   "0.7": 1.04,
+   "0.5": 1.169,
+   "0.35": 1.206,
+   "0.25": 1.184,
+   "0.15": 1.093
+  },
+  "0.08": {
+   "1.0": 0.913,
+   "0.7": 1.136,
+   "0.5": 1.223,
+   "0.35": 1.233,
+   "0.25": 1.194,
+   "0.15": 1.086
+  },
+  "0.12": {
+   "1.0": 0.983,
+   "0.7": 1.17,
+   "0.5": 1.235,
+   "0.35": 1.23,
+   "0.25": 1.181,
+   "0.15": 1.06
+  },
+  "0.16": {
+   "1.0": 1.026,
+   "0.7": 1.184,
+   "0.5": 1.233,
+   "0.35": 1.215,
+   "0.25": 1.157,
+   "0.15": 1.026
+  }
+ }
+}
