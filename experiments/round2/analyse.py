@@ -93,6 +93,24 @@ def fig_scatter(R):
     fig.savefig(PAPER / "fig_scatter.pdf"), plt.close(fig)
 
 
+def promises(files):
+    """What the learner believed it had gained over the map after its trials, and what it had gained."""
+    acc = defaultdict(list)
+    for p in files:
+        for line in p.open():
+            d = json.loads(line)
+            if d.get("promise"):
+                acc[d["cell"][2]].append((d["cell"][1], *d["promise"]))
+    for sc, q in acc.items():
+        obj = sorted({r[0] for r in q})
+        P = np.array([np.mean([r[1:] for r in q if r[0] == o], 0) for o in obj])                  # one row per object
+        num(f"Promised{camel(sc)}", f"{100*P[:, 0].mean():+.1f}"), num(f"Kept{camel(sc)}", f"{100*P[:, 2].mean():+.1f}")
+        a = np.array([r[1:] for r in q])
+        moved = a[:, 1] > 0                                                                       # sessions that left the decision of the map
+        inside = np.abs(a[moved, 2] - a[moved, 0]) <= 1.96 * a[moved, 1]
+        num(f"Moved{camel(sc)}", f"{100*moved.mean():.0f}"), num(f"Inside{camel(sc)}", f"{100*inside.mean():.0f}")
+
+
 def cell(v, bold=False):
     m, lo, hi = ci(v)
     return (rf"\textbf{{{m:.1f}}}" if bold else f"{m:.1f}") + rf" {{\scriptsize[{lo:.1f}, {hi:.1f}]}}"
@@ -146,6 +164,7 @@ def main():
         for t in (5, 10, 20):
             m, lo, hi = ci(paired(R["two", sc, 10, "map", 0], R["two", sc, 10, "OF-BO", t]))
             num(f"Gain{s}{camel(str(t))}", f"{m:+.1f}"), num(f"GainCI{s}{camel(str(t))}", f"[{lo:+.1f}, {hi:+.1f}]")
+    promises(sorted((RES / "raw").glob("two.*.jsonl")))
     corr = []
     for o in objects:
         F, z = np.load(DATA / f"banks/{o}.npz")["F"].ravel(), np.load(DATA / f"maps/{o}.npz")

@@ -11,7 +11,7 @@ go() {  # name, arguments of study.py
   for p in "${pids[@]}"; do wait "$p"; done
 }
 case $1 in
-  two)       go two --scenarios fresh,jitter,rehearsal,same --sigmas 0.01 --seeds 0:10 --methods $REF,OF-BO --promise ;;
+  two)       go two --scenarios fresh,jitter,rehearsal,same --sigmas 0.01 --seeds 0:5 --methods $REF,OF-BO --promise ;;
   sigma)     go sigma --scenarios fresh --sigmas 0.005,0.015 --seeds 0:5 --methods $REF,OF-BO ;;
   rivals)    go rivals --scenarios fresh --sigmas 0.01 --seeds 0:5 --methods $REF,OF-BO,UBO,UBO+map,REBO+map --bayesopt ;;
   ablation)  go ablation --scenarios fresh --sigmas 0.01 --seeds 0:5 --methods $REF,OF-BO,OF-BO-noreg,OF-BO-trust,OF-BO-flat ;;
