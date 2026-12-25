@@ -75,7 +75,13 @@ Pérdida media (% del mejor valor) en 23 objetos no vistos, sigma = 10 mm, 30 en
 
 ## Antes de enviarlo a una revista
 
-- **Validarlo en un robot real**, aunque sea con pocos objetos. Es lo primero que pedirá un revisor.
+- **No hay robot disponible**, y el paper lo dice en el resumen y en las limitaciones. Conviene una revista que admita trabajo teórico
+  y computacional: *Robotics and Autonomous Systems* lo incluye en su
+  [alcance](https://shop.elsevier.com/journals/robotics-and-autonomous-systems/0921-8890). Falta comprobar su guía para autores y su
+  cuartil. *Robotics and Automation Letters* [limita a seis páginas, más dos de pago, y exige
+  anonimato](https://ieee-ras.org/publications/ra-l/information-for-authors-ra-l); este paper tiene 12 y lleva el nombre del autor.
+- **Prueba pendiente que no necesita robot:** examinar OF-BO, sin reentrenarlo, con otra física (rozamiento, peso, pinza). Ahora aprende
+  y se examina en el mismo simulador.
 - **Que lo lea alguien ajeno** que conozca la optimización bayesiana de agarres.
 - **Leer TAZ-TFM-2025-047** (Universidad de Zaragoza), que no se pudo consultar, y buscar en MathSciNet y zbMATH.
 - **Declarar el uso de IA** según las normas de la revista: el código, los experimentos y el texto se han hecho con Claude Code.
@@ -96,6 +102,7 @@ desactiva con `/hooks`.
 | `src/relbo/` | Ronda 1: RE-BO, el simulador de agarres y el modelo de affordances |
 | `src/relbo2/` | Ronda 2: OF-BO y el modelo del error de los mapas |
 | `experiments/`, `results/` | Estudios, análisis y todos los datos por semilla |
+| `paper/` | El paper en PDF, sus fuentes LaTeX y las figuras |
 | `docs/` | Protocolos congelados ([1](docs/PROTOCOLO.md), [2](docs/ronda2/PROTOCOLO.md)), desviaciones ([1](docs/DESVIACIONES.md), [2](docs/ronda2/DESVIACIONES.md)), [reproducción](docs/REPRODUCIR.md), prioridad, datos de desarrollo y variantes descartadas |
 | `tests/` | Teoría comprobada numéricamente, motor y trampas que la puerta debe detectar |
 
